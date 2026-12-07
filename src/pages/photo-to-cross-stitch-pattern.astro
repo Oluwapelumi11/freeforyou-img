@@ -1,0 +1,24 @@
+---
+import Tool from '../layouts/Tool.astro';
+import Stitch from '../components/Stitch.astro';
+const faq = [
+  { q: "How do the pages fit together?", a: "Each chart page says which columns and rows it covers. Every tenth line is bold." },
+  { q: "Can I make a pattern of any picture?", a: "Use your own photos, or ask permission, especially if you plan to sell the pattern." },
+  { q: "How big will it be?", a: "The size appears with the result, and changes with the fabric count or bead size." },
+];
+---
+<Tool name="Pattern maker" title="Photo to Cross Stitch Pattern PDF Free, or Bead Pattern | freeforyou.tools"
+  description="Turn a photo into a cross stitch or fuse bead chart with symbols, a color key and the finished size. Free PDF."
+  heading="Turn a photo into a cross stitch or bead pattern" intro="A printable chart with symbols, a colour key and the finished size." {faq}>
+  <Stitch slot="tool" />
+  <h2>How to make a pattern</h2>
+  <ol>
+    <li>Choose a simple picture and crop it close.</li>
+    <li>Set how many stitches or beads across, and how many colours.</li>
+    <li>Print the PDF. The first page is the key, and the rest are the chart.</li>
+  </ol>
+  <h2>Getting a pattern worth stitching</h2>
+  <p>Fewer colours usually look better and take far less time. A face needs about 80 stitches across or more. Plain backgrounds save hours.</p>
+  <h2>Matching thread</h2>
+  <p>The key gives a colour code and a count, not brand numbers, because thread colours on a screen are only approximate. Take the printed key to the shop, or match it against your threads in daylight.</p>
+</Tool>

@@ -1,0 +1,140 @@
+---
+const limits = [20, 50, 100, 200, 500];
+---
+<div class="form" id="compressor">
+  <div>
+    <div class="affix" id="c-zone">
+      <input type="file" id="c-file" accept="image/*,.heic,.heif" aria-label="Choose a photo" />
+      <div id="c-empty"><strong>Affix photo here</strong><span>Tap to choose, or drop a file</span></div>
+      <div id="c-filled" hidden><img id="c-preview" alt="Your photo at the new size" /><span id="c-original"></span></div>
+    </div>
+  </div>
+  <div class="answers">
+    <fieldset>
+      <legend>What is the size limit?</legend>
+      <div class="choices">{limits.map((kb) => <button type="button" data-kb={kb} aria-pressed={kb === 50 ? 'true' : 'false'}>{kb} KB</button>)}</div>
+    </fieldset>
+    <div class="pair">
+      <div class="field"><label for="c-max">Maximum KB</label><input type="number" id="c-max" inputmode="decimal" min="3" max="20000" step="any" value="50" /></div>
+      <div class="field"><label for="c-min">Minimum KB</label><input type="number" id="c-min" inputmode="decimal" min="0" step="any" value="0" aria-describedby="c-hint" /></div>
+    </div>
+    <p class="hint" id="c-hint">Some forms also reject files that are too small. If yours gives no minimum, leave it at 0.</p>
+    <p role="status" id="c-status">Your photo stays on this device.</p>
+    <div class="outcome" id="c-outcome" hidden>
+      <div><p class="verdict" id="c-verdict"></p><p id="c-detail"></p></div>
+      <div class="actions">
+        <a class="button" id="c-download">Download JPG</a>
+        <button class="button quiet" type="button" id="c-share" hidden>Save or share</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+  import { fitToRange } from '../lib/fit';
+  import { baseName, encodeJpeg, loadImage, resize } from '../lib/image';
+  import { isJpeg } from '../lib/jpeg';
+  import { formatKb, toByteRange } from '../lib/limits';
+  import { onFiles, setupShare } from '../lib/ui';
+
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+  const max = $<HTMLInputElement>('c-max');
+  const min = $<HTMLInputElement>('c-min');
+  const status = $('c-status');
+  const outcome = $('c-outcome');
+  const preview = $<HTMLImageElement>('c-preview');
+  const download = $<HTMLAnchorElement>('c-download');
+  const chips = [...document.querySelectorAll<HTMLButtonElement>('#compressor [data-kb]')];
+
+  let source: { file: File; canvas: HTMLCanvasElement } | undefined;
+  let result: File | undefined;
+  let url = '';
+  let run = 0;
+  let opening = 0;
+  let timer = 0;
+
+  const say = (text: string, error = false) => { status.textContent = text; status.classList.toggle('error', error); };
+  const message = (e: unknown) => (e instanceof Error ? e.message : 'Something went wrong. Reload the page and try again.');
+  function clearResult() { outcome.hidden = true; result = undefined; }
+
+  function show(made: File, original: File) {
+    URL.revokeObjectURL(url);
+    result = made;
+    url = URL.createObjectURL(made);
+    preview.src = url;
+    download.href = url;
+    download.download = made.name;
+    $('c-original').textContent = `Was ${formatKb(original.size)}. Tap to change photo.`;
+    $('c-filled').hidden = false;
+    $('c-empty').hidden = true;
+    outcome.hidden = false;
+  }
+
+  async function compress() {
+    const mine = ++run;
+    clearResult();
+    const limit = toByteRange(Number(min.value || 0), Number(max.value || NaN));
+    if (!limit.ok) return say(limit.message, true);
+    if (!source) return say('Your photo stays on this device.');
+    const { file, canvas } = source;
+    const { range } = limit;
+    const [minKb, maxKb] = [min.value, max.value];
+    say('Finding the best quality that fits…');
+    try {
+      const name = `${baseName(file.name)}-${maxKb}kb.jpg`;
+      const head = new Uint8Array(await file.slice(0, 3).arrayBuffer());
+      let detail: string;
+      let made: File;
+      if (isJpeg(head) && file.size >= range.min && file.size <= range.max) {
+        made = new File([file], name, { type: 'image/jpeg' });
+        detail = 'It already fitted, so the photo is unchanged. Any location saved in it is still there.';
+      } else {
+        let scaled = canvas;
+        const fit = await fitToRange(canvas, range, async (size, quality) => {
+          if (mine !== run) throw new Error('replaced');
+          if (scaled.width !== size.width || scaled.height !== size.height) scaled = resize(canvas, size);
+          return encodeJpeg(scaled, quality);
+        });
+        made = new File([fit.bytes as BlobPart], name, { type: 'image/jpeg' });
+        detail = `${fit.width} × ${fit.height} pixels. Location and camera details are removed.`;
+        if (fit.padded) detail += ' Blank data was added to reach your minimum; the picture itself is not affected.';
+      }
+      if (mine !== run) return;
+      $('c-verdict').textContent = range.min
+        ? `${formatKb(made.size)}, within ${minKb} to ${maxKb} KB`
+        : `${formatKb(made.size)}, under ${maxKb} KB`;
+      $('c-detail').textContent = detail;
+      show(made, file);
+      say('Your photo is ready.');
+    } catch (e) {
+      if (mine === run) say(message(e), true);
+    }
+  }
+
+  onFiles($('c-zone'), $<HTMLInputElement>('c-file'), async ([file]) => {
+    const mine = ++opening;
+    ++run;
+    clearResult();
+    source = undefined;
+    $('c-filled').hidden = true;
+    $('c-empty').hidden = false;
+    say('Opening your photo…');
+    try {
+      const canvas = await loadImage(file);
+      if (mine !== opening) return;
+      source = { file, canvas };
+      await compress();
+    } catch (e) {
+      if (mine === opening) say(message(e), true);
+    }
+  });
+
+  const mark = () => chips.forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.kb === max.value)));
+  chips.forEach((c) => c.addEventListener('click', () => { max.value = c.dataset.kb!; mark(); clearTimeout(timer); if (source || status.classList.contains('error')) compress(); }));
+  for (const input of [max, min]) input.addEventListener('input', () => {
+    mark();
+    clearTimeout(timer);
+    if (source) { ++run; clearResult(); } // an old answer must not sit beside a new limit
+    timer = window.setTimeout(compress, 450);
+  });
+  setupShare($<HTMLButtonElement>('c-share'), () => result);
+</script>

@@ -1,0 +1,23 @@
+---
+import Tool from '../layouts/Tool.astro';
+import MetadataRemover from '../components/MetadataRemover.astro';
+const faq = [
+  { q: 'Do messaging apps remove location already?', a: 'Many remove it from normal photo messages, but photos sent as documents, by email or through file-sharing links generally keep it. Cleaning the photo first means you do not have to rely on the app.' },
+  { q: 'Will the picture lose quality?', a: 'Not for JPG and PNG. The hidden details are cut out and the picture data is left as it was. HEIC and WebP photos are saved as high-quality JPGs.' },
+  { q: 'Does this make a photo anonymous?', a: 'No. Street signs, faces, uniforms and reflections can still identify a place or person. This removes only the details hidden in the file.' },
+];
+---
+<Tool name="Remove location from photo" title="See and Remove Location Data From a Photo | freeforyou.tools"
+  description="See the location, date and device hidden in a photo, then remove them without losing quality. Free, and nothing is uploaded."
+  heading="See what your photo reveals, then remove it" intro="Photos can carry the exact place they were taken, even when it is your home." {faq}>
+  <MetadataRemover slot="tool" />
+  <h2>How to remove hidden details</h2>
+  <ol>
+    <li>Choose the original photo, not a screenshot of it.</li>
+    <li>Read what it contains.</li>
+    <li>Download the clean copy and share that one.</li>
+  </ol>
+  <h2>What is removed</h2>
+  <p>Location, date, device, serial number, owner, comments and editing history, along with extras stored after the picture, such as the short video in a motion photo. After cleaning, the tool reads the file again to check that these details are gone.</p>
+  <p>Some phones do not pass the location to websites when you pick a photo, so it may not be listed here even though the original has it.</p>
+</Tool>

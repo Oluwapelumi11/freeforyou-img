@@ -1,0 +1,62 @@
+---
+import PhotoBox from './PhotoBox.astro';
+import Outcome from './Outcome.astro';
+---
+<div class="form">
+  <PhotoBox label="Place document here" aria="Choose a photo of a document">
+    <canvas id="d-view" tabindex="0" role="img" aria-label="Document corners. Drag each corner to the edge of the page. Tab picks a corner, arrow keys move it."></canvas>
+    <p class="hint">Drag the four corners to the corners of the page.</p>
+  </PhotoBox>
+  <div class="answers">
+    <div class="field"><label for="d-style">Finish</label><select id="d-style"><option value="colour">White paper, keep colours</option><option value="bw">Black and white</option><option value="photo">Straighten only</option></select></div>
+    <div class="pair">
+      <div class="field"><label for="d-type">Save as</label><select id="d-type"><option value="pdf">PDF</option><option value="jpg">JPG</option></select></div>
+      <div class="field"><label for="d-turn">Turn</label><select id="d-turn"><option value="0">Not needed</option><option value="1">Right</option><option value="2">Upside down</option><option value="3">Left</option></select></div>
+    </div>
+    <Outcome button="Download scan" preview="Your straightened document" />
+  </div>
+</div>
+<script>
+  import { createCorners } from '../lib/corners';
+  import { baseName, makeCanvas } from '../lib/image';
+  import { formatKb } from '../lib/limits';
+  import { cleanPaper, type ScanStyle } from '../lib/paper';
+  import { makePdf, mmToPt } from '../lib/pdf';
+  import { $, createTool, toBlob, value } from '../lib/tool';
+  import { naturalSize, straighten } from '../lib/warp';
+
+  const corners = createCorners($<HTMLCanvasElement>('d-view'), () => tool.changed(500));
+  const tool = createTool({
+    maxEdge: 3000,
+    opened: ({ canvas }) => corners.open(canvas),
+    async make({ file, canvas }) {
+      const size = naturalSize(corners.quad(), 2400);
+      const flat = straighten(canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height), corners.quad(), size.width, size.height);
+      cleanPaper(flat, value('d-style') as ScanStyle);
+      const page = makeCanvas(size.width, size.height);
+      page.ctx.putImageData(flat, 0, 0);
+      const turn = Number(value('d-turn'));
+      const out = turn % 2 ? makeCanvas(size.height, size.width) : makeCanvas(size.width, size.height);
+      out.ctx.translate(out.canvas.width / 2, out.canvas.height / 2);
+      out.ctx.rotate((turn * Math.PI) / 2);
+      out.ctx.drawImage(page.canvas, -size.width / 2, -size.height / 2);
+      const { width, height } = out.canvas;
+      const jpeg = await toBlob(out.canvas, 'image/jpeg', 0.85);
+      const pdf = value('d-type') === 'pdf';
+      let blob = jpeg;
+      if (pdf) {
+        // Fit inside A4, whichever way round suits the page.
+        const [W, H] = width > height ? [mmToPt(297), mmToPt(210)] : [mmToPt(210), mmToPt(297)];
+        const s = Math.min(W / width, H / height);
+        blob = new Blob([makePdf([{ width: W, height: H, images: [{ jpeg: new Uint8Array(await jpeg.arrayBuffer()), width, height, x: (W - width * s) / 2, y: (H - height * s) / 2, w: width * s, h: height * s }] }]) as BlobPart]);
+      }
+      return {
+        file: new File([blob], `${baseName(file.name)}-scan.${pdf ? 'pdf' : 'jpg'}`, { type: pdf ? 'application/pdf' : 'image/jpeg' }),
+        preview: jpeg,
+        verdict: pdf ? `A4 PDF, ${formatKb(blob.size)}` : `JPG, ${formatKb(blob.size)}`,
+        detail: 'Check that small print and stamps are still readable.',
+      };
+    },
+  });
+  for (const id of ['d-style', 'd-type', 'd-turn']) $(id).addEventListener('input', () => tool.changed(0));
+</script>

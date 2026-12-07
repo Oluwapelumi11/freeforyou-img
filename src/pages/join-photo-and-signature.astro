@@ -1,0 +1,21 @@
+---
+import Tool from '../layouts/Tool.astro';
+import Joiner from '../components/Joiner.astro';
+const faq = [
+  { q: "Which order should they be in?", a: "Most forms show the photo above the signature. Follow the sample in your form’s instructions." },
+  { q: "Can I join other images?", a: "Yes, up to six of any kind." },
+  { q: "Will they be stretched?", a: "No. They are scaled to the same width or height and keep their shape." },
+];
+---
+<Tool name="Join photo and signature" title="Join Photo and Signature in One Image Free | freeforyou.tools"
+  description="Combine your photo and signature into one JPG under the KB limit. Choose the layout. Free, and nothing is uploaded."
+  heading="Put your photo and signature in one image" intro="For forms that have a single upload box for both." {faq}>
+  <Joiner slot="tool" />
+  <h2>How to join them</h2>
+  <ol>
+    <li>Add your photo, then your signature.</li>
+    <li>Choose one under the other, or side by side.</li>
+    <li>Set the KB limit and download.</li>
+  </ol>
+  <p>Get a neater result by <a href="/clean-signature-photo/">cleaning the signature</a> first.</p>
+</Tool>

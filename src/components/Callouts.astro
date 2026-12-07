@@ -1,0 +1,76 @@
+---
+import PhotoBox from './PhotoBox.astro';
+import Outcome from './Outcome.astro';
+---
+<div class="form">
+  <PhotoBox label="Place photo here" aria="Choose a photo to label">
+    <canvas class="marking" id="pt-view" tabindex="0" role="img" aria-label="Tap to add a number. Tap a number to remove it. Arrow keys aim and Enter marks."></canvas>
+    <p class="hint">Tap each part to number it. Tap a number to remove it.</p>
+  </PhotoBox>
+  <div class="answers">
+    <div class="notes" id="pt-list"></div>
+    <div class="field"><label for="pt-colour">Number colour</label><select id="pt-colour"><option value="#c62828">Red</option><option value="#15192a">Black</option><option value="#1551d4">Blue</option></select></div>
+    <Outcome button="Download JPG" preview="Your photo with its list" />
+  </div>
+</div>
+<script>
+  import { baseName, makeCanvas } from '../lib/image';
+  import { createMarks, dot } from '../lib/marks';
+  import { $, createTool, toBlob, value } from '../lib/tool';
+
+  let notes: string[] = [];
+  function list() {
+    $('pt-list').replaceChildren(...notes.map((text, i) => {
+      const field = document.createElement('div'), id = `pt-note${i}`;
+      field.className = 'field';
+      const label = Object.assign(document.createElement('label'), { textContent: `Part ${i + 1}`, htmlFor: id });
+      const input = Object.assign(document.createElement('input'), { type: 'text', id, value: text, maxLength: 120, autocomplete: 'off' });
+      input.addEventListener('input', () => { notes[i] = input.value; tool.changed(700); });
+      field.append(label, input);
+      return field;
+    }));
+  }
+  const marks = createMarks($<HTMLCanvasElement>('pt-view'), {
+    most: 40,
+    changed: () => tool.changed(500),
+    added: () => { notes.push(''); list(); },
+    removed: (i) => { notes.splice(i, 1); list(); },
+    paint: (ctx, points) => points.forEach((p, i) => dot(ctx, p, 24, value('pt-colour'), String(i + 1))),
+  });
+  const tool = createTool({
+    maxEdge: 2400,
+    opened({ canvas }) { notes = []; list(); marks.open(canvas); },
+    async make({ file, canvas }) {
+      if (!notes.length) return 'Tap the first part you want to number.';
+      const w = canvas.width, size = Math.max(16, w / 42), pad = size, r = Math.max(w, canvas.height) / 50;
+      const { ctx: probe } = makeCanvas(1, 1), font = `${size}px "Atkinson Hyperlegible Next Variable", Arial, sans-serif`;
+      probe.font = font;
+      const rows: { mark?: number; text: string }[] = [];
+      notes.forEach((note, i) => {
+        if (!note.trim()) return;
+        let line = '', first = true;
+        const push = () => { rows.push({ mark: first ? i + 1 : undefined, text: line }); first = false; };
+        for (const word of note.trim().split(/\s+/)) {
+          if (line && probe.measureText(`${line} ${word}`).width > w - pad * 4) { push(); line = word; } else line = line ? `${line} ${word}` : word;
+        }
+        push();
+      });
+      const { canvas: out, ctx } = makeCanvas(w, Math.round(canvas.height + (rows.length ? pad * 1.4 + rows.length * size * 1.7 : 0)));
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, w, out.height);
+      ctx.drawImage(canvas, 0, 0);
+      marks.points().forEach((p, i) => dot(ctx, p, r, value('pt-colour'), String(i + 1)));
+      rows.forEach(({ mark, text }, i) => {
+        const y = canvas.height + pad * 0.7 + (i + 0.5) * size * 1.7;
+        if (mark) dot(ctx, { x: pad * 1.4, y }, size * 0.7, value('pt-colour'), String(mark));
+        ctx.font = font;
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#15192a';
+        ctx.fillText(text, pad * 2.8, y, w - pad * 3.5);
+      });
+      return { file: new File([await toBlob(out)], `${baseName(file.name)}-numbered.jpg`, { type: 'image/jpeg' }), verdict: `${notes.length} ${notes.length === 1 ? 'part' : 'parts'} numbered`, detail: rows.length ? 'The list is printed under the photo.' : 'Type a name for each part to print a list under the photo.' };
+    },
+  });
+  $('pt-colour').addEventListener('input', () => { marks.draw(); tool.changed(0); });
+</script>

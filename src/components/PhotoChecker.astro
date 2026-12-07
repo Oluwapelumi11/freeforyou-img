@@ -1,0 +1,61 @@
+---
+import type { Preset } from '../data/presets';
+interface Props { rule: NonNullable<Preset['check']> }
+const { rule } = Astro.props;
+---
+<div class="form" id="z-form" data-rule={JSON.stringify(rule)}>
+  <div class="work">
+    <div class="affix" id="z-zone"><input type="file" id="z-file" accept="image/*,.heic,.heif" aria-label="Choose the photo to check" /><div><strong>Place photo here</strong><span>It will be checked, not changed</span></div></div>
+    <img id="z-preview" alt="Your photo" hidden />
+  </div>
+  <div class="answers">
+    <div><p class="verdict" id="z-verdict" hidden></p><p role="status" id="z-status">Your photo stays on this device.</p></div>
+    <dl class="facts" id="z-facts" hidden></dl>
+  </div>
+</div>
+<script>
+  import type { Preset } from '../data/presets';
+  import { decode } from '../lib/image';
+  import { inspect } from '../lib/inspect';
+  import { formatKb } from '../lib/limits';
+  import { $, message } from '../lib/outcome';
+  import { onFiles } from '../lib/ui';
+
+  const rule: NonNullable<Preset['check']> = JSON.parse($('z-form').dataset.rule!);
+  let run = 0;
+  let url = '';
+  onFiles($('z-zone'), $<HTMLInputElement>('z-file'), async ([file]) => {
+    const mine = ++run;
+    const status = $('z-status'), verdict = $('z-verdict'), img = $<HTMLImageElement>('z-preview');
+    verdict.hidden = $('z-facts').hidden = img.hidden = true;
+    status.classList.remove('error');
+    status.textContent = 'Checking…';
+    try {
+      const [{ naturalWidth: w, naturalHeight: h }, bytes] = await Promise.all([decode(file), file.arrayBuffer()]);
+      if (mine !== run) return;
+      const { type } = inspect(new Uint8Array(bytes), file.name);
+      const checks: [string, boolean, string][] = [
+        ['Dimensions', w >= rule.minWidth && h >= rule.minHeight, `${w} × ${h}. Needs at least ${rule.minWidth} × ${rule.minHeight}`],
+        ['File size', file.size >= rule.minKb * 1024 && file.size <= rule.maxKb * 1000, `${formatKb(file.size)}. Needs ${rule.minKb} KB to ${rule.maxKb / 1000} MB`],
+        ['Shape', h > w, h > w ? 'Upright' : 'Needs to be taller than it is wide'],
+      ];
+      if (rule.jpgOnly) checks.push(['Format', type === 'JPG', type === 'JPG' ? 'JPG' : `${type}. Needs JPG`]);
+      $('z-facts').replaceChildren(...checks.map(([name, ok, text]) => {
+        const row = document.createElement('div');
+        row.append(Object.assign(document.createElement('dt'), { textContent: name }), Object.assign(document.createElement('dd'), { textContent: `${ok ? 'Pass' : 'Fail'}: ${text}`, className: ok ? '' : 'error' }));
+        return row;
+      }));
+      const passed = checks.every(([, ok]) => ok);
+      verdict.textContent = passed ? 'The file meets the size rules' : 'This file does not meet the rules';
+      verdict.classList.toggle('error', !passed);
+      status.textContent = passed ? 'Now check the background, lighting and your expression against the official guidance.' : 'Take a new photo, or ask for the original file. Do not edit this one.';
+      verdict.hidden = $('z-facts').hidden = false;
+      URL.revokeObjectURL(url);
+      url = URL.createObjectURL(file);
+      img.onload = () => { img.hidden = false; };
+      img.src = url;
+    } catch (e) {
+      if (mine === run) { status.textContent = message(e); status.classList.add('error'); }
+    }
+  });
+</script>

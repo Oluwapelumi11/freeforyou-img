@@ -1,0 +1,32 @@
+---
+import Pile from './Pile.astro';
+---
+<Pile label="Place both versions here" hint="The old one first" aria="Choose two versions of a picture" button="Download marked copy" alt="The new version with changes boxed in red">
+  <div class="field"><label for="cp-limit">Show</label><select id="cp-limit"><option value="40">Normal changes</option><option value="12">Even faint colour changes</option><option value="90">Only strong changes</option></select></div>
+  <p class="hint">Works on two exports of the same artwork. Two photos or scans of a page will not line up well enough.</p>
+</Pile>
+<script>
+  import { makeCanvas } from '../lib/image';
+  import { $, number, toBlob } from '../lib/outcome';
+  import { createPile } from '../lib/pile';
+  import { differences } from '../lib/white';
+
+  const pile = createPile({
+    maxEdge: 3000, least: 2, most: 2, more: 'Add the second version.',
+    async make([a, b]) {
+      const { width, height } = b.canvas;
+      if (Math.abs(a.canvas.width / a.canvas.height - width / height) > 0.01) return 'These have different shapes, so they cannot be compared. Export both at the same size.';
+      const old = makeCanvas(width, height);
+      old.ctx.drawImage(a.canvas, 0, 0, width, height);
+      const areas = differences(old.ctx.getImageData(0, 0, width, height), b.canvas.getContext('2d')!.getImageData(0, 0, width, height), number('cp-limit'));
+      const { canvas, ctx } = makeCanvas(width, height), pad = Math.max(width, height) / 200;
+      ctx.drawImage(b.canvas, 0, 0);
+      ctx.strokeStyle = '#e00020';
+      ctx.lineWidth = Math.max(2, pad / 2);
+      for (const r of areas) ctx.strokeRect(r.x - pad, r.y - pad, r.w + pad * 2, r.h + pad * 2);
+      const scaled = a.canvas.width !== width ? ' The old version was a different size and was scaled to match, so small edges may show up as changes.' : '';
+      return { file: new File([await toBlob(canvas, 'image/png')], 'changes.png', { type: 'image/png' }), verdict: areas.length ? `${areas.length} ${areas.length === 1 ? 'area has' : 'areas have'} changed` : 'No changes found', detail: `${areas.length ? 'Each one is boxed on the new version.' : 'Try “Even faint colour changes” to be sure.'}${scaled}` };
+    },
+  });
+  $('cp-limit').addEventListener('input', () => pile.changed(0));
+</script>

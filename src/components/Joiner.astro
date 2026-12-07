@@ -1,0 +1,46 @@
+---
+import Pile from './Pile.astro';
+---
+<Pile label="Place photo and signature here" hint="Photo first, then signature" aria="Choose images to join" button="Download JPG" alt="Your joined image">
+  <div class="pair">
+    <div class="field"><label for="j-way">Arrange</label><select id="j-way"><option value="down">One under the other</option><option value="side">Side by side</option></select></div>
+    <div class="field"><label for="j-gap">Space between</label><select id="j-gap"><option value="0.03">Small</option><option value="0">None</option><option value="0.08">Large</option></select></div>
+  </div>
+  <div class="field"><label for="j-max">Maximum KB</label><input type="number" id="j-max" inputmode="decimal" step="any" value="100" /></div>
+</Pile>
+<script>
+  import { fitToRange } from '../lib/fit';
+  import { encodeJpeg, makeCanvas, resize } from '../lib/image';
+  import { formatKb, toByteRange } from '../lib/limits';
+  import { $, number, value } from '../lib/outcome';
+  import { createPile } from '../lib/pile';
+
+  const pile = createPile({
+    maxEdge: 1600, least: 2, most: 6, more: 'Add at least two images.',
+    async make(photos, check) {
+      const limit = toByteRange(0, number('j-max'));
+      if (!limit.ok) throw new Error(limit.message);
+      const down = value('j-way') === 'down';
+      // Match widths when stacking, heights when side by side.
+      const edge = Math.min(1200, Math.max(...photos.map(({ canvas: c }) => (down ? c.width : c.height))));
+      const sizes = photos.map(({ canvas: c }) => (down ? { w: edge, h: Math.round((c.height * edge) / c.width) } : { w: Math.round((c.width * edge) / c.height), h: edge }));
+      const gap = Math.round(edge * Number(value('j-gap')));
+      const length = sizes.reduce((n, s) => n + (down ? s.h : s.w), 0) + gap * (photos.length - 1);
+      const { canvas, ctx } = makeCanvas(down ? edge : length, down ? length : edge);
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      let at = 0;
+      photos.forEach((p, i) => {
+        ctx.drawImage(p.canvas, down ? 0 : at, down ? at : 0, sizes[i].w, sizes[i].h);
+        at += (down ? sizes[i].h : sizes[i].w) + gap;
+      });
+      const fit = await fitToRange(canvas, limit.range, (s, q) => { check(); return encodeJpeg(s.width === canvas.width ? canvas : resize(canvas, s), q); });
+      return {
+        file: new File([fit.bytes as BlobPart], 'joined.jpg', { type: 'image/jpeg' }),
+        verdict: `${formatKb(fit.bytes.length)}, under ${value('j-max')} KB`,
+        detail: `${fit.width} × ${fit.height} pixels.`,
+      };
+    },
+  });
+  for (const id of ['j-way', 'j-gap', 'j-max']) $(id).addEventListener('input', () => pile.changed());
+</script>

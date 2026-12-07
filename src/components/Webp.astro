@@ -1,0 +1,22 @@
+---
+import Batch from './Batch.astro';
+---
+<Batch label="Place pictures here" hint="WebP, AVIF, PNG, GIF or BMP, as many as you like" aria="Choose pictures to convert">
+  <div class="field"><label for="w-type">Convert to</label><select id="w-type"><option value="jpg">JPG, opens anywhere</option><option value="png">PNG, keeps see-through areas</option></select></div>
+</Batch>
+<script>
+  import { createBatch } from '../lib/batch';
+  import { baseName, loadImage } from '../lib/image';
+  import { formatKb } from '../lib/limits';
+  import { $, toBlob, value } from '../lib/outcome';
+
+  const batch = createBatch({
+    zipName: 'converted-pictures.zip',
+    async convert(file) {
+      const png = value('w-type') === 'png';
+      const blob = await toBlob(await loadImage(file, Infinity, png), png ? 'image/png' : 'image/jpeg', 0.93);
+      return { blob, name: `${baseName(file.name)}.${png ? 'png' : 'jpg'}`, note: formatKb(blob.size) };
+    },
+  });
+  $('w-type').addEventListener('input', () => batch.changed(0));
+</script>

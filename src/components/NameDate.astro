@@ -1,0 +1,54 @@
+---
+import PhotoBox from './PhotoBox.astro';
+import Outcome from './Outcome.astro';
+---
+<div class="form">
+  <PhotoBox label="Affix photo here" aria="Choose a portrait photo"><img id="t-preview" alt="Your photo with the name and date" /></PhotoBox>
+  <div class="answers">
+    <div class="field"><label for="n-name">Name</label><input type="text" id="n-name" maxlength="50" autocomplete="name" /></div>
+    <div class="pair">
+      <div class="field"><label for="n-date">Date of photo</label><input type="date" id="n-date" /></div>
+      <div class="field"><label for="n-format">Date style</label><select id="n-format"><option value="-">31-12-2026</option><option value="/">31/12/2026</option><option value=".">31.12.2026</option></select></div>
+    </div>
+    <div class="field"><label for="n-max">Maximum KB</label><input type="number" id="n-max" inputmode="decimal" step="any" value="100" /></div>
+    <Outcome button="Download JPG" />
+  </div>
+</div>
+<script>
+  import { fitToRange } from '../lib/fit';
+  import { baseName, encodeJpeg, makeCanvas, resize } from '../lib/image';
+  import { formatKb, toByteRange } from '../lib/limits';
+  import { $, createTool, number, value } from '../lib/tool';
+
+  const tool = createTool({
+    maxEdge: 1400,
+    async make({ file, canvas: photo }, check) {
+      const lines = [value('n-name').trim().toUpperCase(), value('n-date').split('-').reverse().join(value('n-format'))].filter(Boolean);
+      if (!lines.length) return 'Enter the name or date to print under the photo.';
+      const limit = toByteRange(0, number('n-max'));
+      if (!limit.ok) throw new Error(limit.message);
+      const line = Math.max(14, Math.round(photo.width * 0.075));
+      const strip = Math.round(line * (lines.length * 1.25 + 0.5));
+      const { canvas, ctx } = makeCanvas(photo.width, photo.height + strip);
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(photo, 0, 0);
+      ctx.fillStyle = '#000';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      lines.forEach((text, i) => {
+        ctx.font = `700 ${line}px Arial, sans-serif`;
+        const wide = ctx.measureText(text).width / (canvas.width * 0.94);
+        if (wide > 1) ctx.font = `700 ${line / wide}px Arial, sans-serif`;
+        ctx.fillText(text, canvas.width / 2, photo.height + line * (0.9 + i * 1.25));
+      });
+      const fit = await fitToRange(canvas, limit.range, (s, q) => { check(); return encodeJpeg(s.width === canvas.width ? canvas : resize(canvas, s), q); });
+      return {
+        file: new File([fit.bytes as BlobPart], `${baseName(file.name)}-name-date.jpg`, { type: 'image/jpeg' }),
+        verdict: `${formatKb(fit.bytes.length)}, under ${value('n-max')} KB`,
+        detail: `${fit.width} × ${fit.height} pixels. The text sits below the photo, so nothing is covered.`,
+      };
+    },
+  });
+  for (const id of ['n-name', 'n-date', 'n-format', 'n-max']) $(id).addEventListener('input', () => tool.changed());
+</script>

@@ -1,0 +1,18 @@
+---
+import Outcome from './Outcome.astro';
+interface Props { label: string; hint: string; aria: string; button: string; alt: string }
+const { label, hint, aria, button, alt } = Astro.props;
+---
+<div class="form">
+  <div class="work">
+    <div class="affix" id="l-zone">
+      <input type="file" id="l-file" multiple accept="image/*,.heic,.heif" aria-label={aria} />
+      <div><strong>{label}</strong><span>{hint}</span></div>
+    </div>
+    <ol class="pile" id="l-list" aria-label="Photos in order" hidden></ol>
+  </div>
+  <div class="answers">
+    <slot />
+    <Outcome button={button} preview={alt} />
+  </div>
+</div>

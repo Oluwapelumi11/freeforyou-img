@@ -1,0 +1,28 @@
+---
+import Batch from './Batch.astro';
+---
+<Batch label="Place photos here" hint="The whole camera folder" aria="Choose photos to rename">
+  <div class="field"><label for="rn-job">Start each name with</label><input type="text" id="rn-job" maxlength="50" placeholder="Job number, site or client" autocomplete="off" /></div>
+  <div class="field"><label for="rn-keep">End each name with</label><select id="rn-keep"><option value="">Nothing more</option><option value="1">The original name</option></select></div>
+  <p class="hint">Only the names change. The photos inside are exact copies.</p>
+</Batch>
+<script>
+  import { createBatch } from '../lib/batch';
+  import { baseName } from '../lib/image';
+  import { $, value } from '../lib/outcome';
+  import { asDate, whenTaken } from '../lib/taken';
+
+  const clean = (s: string) => s.trim().replace(/[\\/:*?"<>|\s.]+/g, '-').replace(/^-+|-+$/g, '');
+  const batch = createBatch({
+    zipName: 'renamed-photos.zip',
+    async convert(file) {
+      const t = await whenTaken(file);
+      const ext = file.name.match(/\.[^.]+$/)?.[0].toLowerCase() ?? '';
+      // Without a recorded date, keep the old name instead of inventing one.
+      const keep = value('rn-keep') || !t.date;
+      const name = [clean(value('rn-job')), t.date && `${t.date}_${t.time.replace(':', '')}`, keep && clean(baseName(file.name))].filter(Boolean).join('_') + ext;
+      return { blob: file, name, note: t.date ? name : 'No date recorded', date: asDate(t) };
+    },
+  });
+  for (const id of ['rn-job', 'rn-keep']) $(id).addEventListener('input', () => batch.changed());
+</script>

@@ -1,0 +1,24 @@
+---
+import Tool from '../layouts/Tool.astro';
+import PlotReader from '../components/PlotReader.astro';
+const faq = [
+  { q: "Does it work with log axes?", a: "Yes, for either axis or both." },
+  { q: "What if the graph is tilted?", a: "A tilted scan is fine. A photo taken at an angle is not, so straighten it with the scan tool first." },
+  { q: "Can I read two curves?", a: "Do one at a time, and download a CSV for each." },
+];
+---
+<Tool name="Graph reader" title="Extract Data From a Graph Image to CSV, Free | freeforyou.tools"
+  description="Read the numbers off a graph in a paper, datasheet or screenshot and save them as a CSV. Handles log axes. Free."
+  heading="Get the numbers out of a graph" intro="For when a paper or datasheet shows a curve but not the data." {faq}>
+  <PlotReader slot="tool" />
+  <h2>How to read a graph</h2>
+  <ol>
+    <li>Mark two known points on each axis and type their values.</li>
+    <li>Mark each data point.</li>
+    <li>Download the CSV and open it in Excel.</li>
+  </ol>
+  <h2>Getting accurate values</h2>
+  <p>Use the largest version of the graph you can find, and mark axis points as far apart as possible. The result shows how much a tiny slip changes each value.</p>
+  <h2>Say where the numbers came from</h2>
+  <p>Values read from a graph are estimates. If you use them in a paper or review, say they were digitised and cite the source. Asking the authors for the data is always better.</p>
+</Tool>

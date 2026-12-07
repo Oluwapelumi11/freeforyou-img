@@ -1,0 +1,24 @@
+---
+import Tool from '../layouts/Tool.astro';
+import Stamper from '../components/Stamper.astro';
+const faq = [
+  { q: 'Does a stamp make it safe to send my ID?', a: 'It makes the copy harder to reuse, but someone determined could still edit it or copy your details. Send ID only to people you have checked, and only when they need it.' },
+  { q: 'Will a stamped copy be accepted?', a: 'It depends on who is asking. Banks, visa offices and automatic identity checks may need a clean image, so ask first.' },
+  { q: 'What should the stamp say?', a: 'The purpose, who receives it, and the date. “For flat rental only to Acme Homes, 7 Dec 2026” is hard to pass off as anything else.' },
+  { q: 'Should I hide my ID number?', a: 'If the person does not need it, yes. Use the black-out tool first, then stamp the covered copy here.' },
+];
+---
+<Tool name="Watermark an ID copy" title="Add a Watermark to Your ID Copy Before Sending | freeforyou.tools"
+  description="Stamp a passport or ID photo with its purpose, recipient and date before you send it. Free, and your ID is never uploaded."
+  heading="Stamp your ID before you send it" intro="Mark the copy with what it is for, who gets it and the date, so it is harder to use for anything else." {faq}>
+  <Stamper slot="tool" />
+  <h2>How to stamp an ID copy</h2>
+  <ol>
+    <li>Take a clear photo of the ID and choose it above.</li>
+    <li>Say what the copy is for, and add the person or company receiving it.</li>
+    <li>Make the stamp dark enough to cross your photo, but light enough to read your details.</li>
+    <li>Download it, and send that copy instead of the original photo.</li>
+  </ol>
+  <h2>Why the stamp repeats</h2>
+  <p>A single mark in a corner can be cropped off. Repeating it across the whole card makes it much harder to remove without damaging your photo and details. The stamp becomes part of the picture, and the location saved by your camera is left out of the copy.</p>
+</Tool>

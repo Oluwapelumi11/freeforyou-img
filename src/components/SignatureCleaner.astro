@@ -1,0 +1,56 @@
+---
+import PhotoBox from './PhotoBox.astro';
+import Outcome from './Outcome.astro';
+---
+<div class="form">
+  <PhotoBox label="Sign here" aria="Choose a photo of your signature"><img id="t-preview" alt="Your cleaned signature" /></PhotoBox>
+  <div class="answers">
+    <div class="pair">
+      <div class="field"><label for="g-ink">Ink colour</label><select id="g-ink"><option value="black">Black</option><option value="blue">Blue</option><option value="original">As written</option></select></div>
+      <div class="field"><label for="g-type">File type</label><select id="g-type"><option value="jpg">JPG, white background</option><option value="png">PNG, see-through</option></select></div>
+    </div>
+    <div class="field"><label for="g-strength">Pen strength</label><input type="range" id="g-strength" min="0" max="95" value="65" aria-describedby="g-hint" /><p class="hint" id="g-hint">Move right if strokes are missing. Move left if the paper shows through.</p></div>
+    <div class="field" id="g-limit"><label for="g-max">Maximum KB</label><input type="number" id="g-max" inputmode="decimal" step="any" min="3" value="20" /></div>
+    <Outcome button="Download signature" />
+  </div>
+</div>
+<script>
+  import { fitToRange } from '../lib/fit';
+  import { baseName, encodeJpeg, makeCanvas, resize } from '../lib/image';
+  import { formatKb, toByteRange } from '../lib/limits';
+  import { extractSignature, type Ink } from '../lib/signature';
+  import { $, createTool, number, value } from '../lib/tool';
+
+  const tool = createTool({
+    maxEdge: 1600,
+    async make({ file, canvas }, check) {
+      const png = value('g-type') === 'png';
+      $('g-limit').hidden = png;
+      const found = extractSignature(canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height), value('g-ink') as Ink, Number(value('g-strength')));
+      if (!found) throw new Error('No signature found. Use a dark pen on plain paper, or move pen strength to the right.');
+      const layer = makeCanvas(canvas.width, canvas.height);
+      layer.ctx.putImageData(found.image, 0, 0);
+      const edge = Math.round(Math.max(found.width, found.height) * 0.05) + 2;
+      const out = makeCanvas(found.width + edge * 2, found.height + edge * 2);
+      if (!png) { out.ctx.fillStyle = '#fff'; out.ctx.fillRect(0, 0, out.canvas.width, out.canvas.height); }
+      out.ctx.drawImage(layer.canvas, found.x, found.y, found.width, found.height, edge, edge, found.width, found.height);
+      let blob: Blob | null;
+      let { width, height } = out.canvas;
+      if (png) blob = await new Promise<Blob | null>((done) => out.canvas.toBlob(done, 'image/png'));
+      else {
+        const limit = toByteRange(0, number('g-max'));
+        if (!limit.ok) throw new Error(limit.message);
+        const fit = await fitToRange(out.canvas, limit.range, (size, q) => { check(); return encodeJpeg(size.width === out.canvas.width ? out.canvas : resize(out.canvas, size), q); });
+        blob = new Blob([fit.bytes as BlobPart]);
+        ({ width, height } = fit);
+      }
+      if (!blob) throw new Error('This browser ran out of memory. Close some tabs and try again.');
+      return {
+        file: new File([blob], `${baseName(file.name)}-signature.${png ? 'png' : 'jpg'}`, { type: png ? 'image/png' : 'image/jpeg' }),
+        verdict: png ? formatKb(blob.size) : `${formatKb(blob.size)}, under ${value('g-max')} KB`,
+        detail: `${width} × ${height} pixels, trimmed to your signature.`,
+      };
+    },
+  });
+  for (const id of ['g-ink', 'g-type', 'g-strength', 'g-max']) $(id).addEventListener('input', () => tool.changed(200));
+</script>

@@ -1,0 +1,73 @@
+---
+import PhotoBox from './PhotoBox.astro';
+import Outcome from './Outcome.astro';
+---
+<div class="form">
+  <PhotoBox label="Affix photo here" aria="Choose a portrait photo">
+    <canvas id="p-view" tabindex="0" role="img" aria-label="Crop area. Drag, or use the arrow keys, to move the photo."></canvas>
+    <div class="field"><label for="p-zoom">Zoom</label><input type="range" id="p-zoom" min="1" max="5" step="0.05" value="1" /></div>
+  </PhotoBox>
+  <div class="answers">
+    <div class="field"><label for="p-size">Photo size</label>
+      <select id="p-size"><option value="35x45">35 × 45 mm (UK, Schengen and many others)</option><option value="50.8x50.8">2 × 2 inches (US)</option><option value="custom">Another size</option></select></div>
+    <div class="pair" id="p-custom" hidden>
+      <div class="field"><label for="p-width">Width in mm</label><input type="number" id="p-width" inputmode="decimal" step="any" value="40" /></div>
+      <div class="field"><label for="p-height">Height in mm</label><input type="number" id="p-height" inputmode="decimal" step="any" value="50" /></div>
+    </div>
+    <div class="field"><label for="p-paper">Print on</label>
+      <select id="p-paper"><option value="101.6x152.4">4 × 6 inch photo paper</option><option value="127x177.8">5 × 7 inch photo paper</option><option value="210x297">A4</option><option value="215.9x279.4">US Letter</option></select></div>
+    <p class="hint">Print at 100% or “actual size”. If the printer fits the sheet to the page, the photos come out the wrong size.</p>
+    <Outcome button="Download print sheet" />
+    <img class="sheet" id="t-preview" alt="Print sheet with your photos" hidden />
+  </div>
+</div>
+<script>
+  import { createCropper } from '../lib/crop';
+  import { baseName, makeCanvas } from '../lib/image';
+  import { setJpegDpi } from '../lib/jpeg';
+  import { mmToPx, sheetLayout } from '../lib/sheet';
+  import { $, createTool, number, value } from '../lib/tool';
+
+  const DPI = 300;
+  const GAP = mmToPx(1, DPI);
+  const px = (pair: string) => pair.split('x').map((mm) => mmToPx(Number(mm), DPI)) as [number, number];
+  const cropper = createCropper($<HTMLCanvasElement>('p-view'), $<HTMLInputElement>('p-zoom'), () => tool.changed());
+  const photoSize = () => px(value('p-size') === 'custom' ? `${number('p-width')}x${number('p-height')}` : value('p-size'));
+  const valid = ([w, h]: [number, number]) => w >= 100 && h >= 100 && w <= 3600 && h <= 3600;
+  function reshape() {
+    $('p-custom').hidden = value('p-size') !== 'custom';
+    const s = photoSize();
+    if (valid(s)) cropper.shape(s[0] / s[1]);
+  }
+  const tool = createTool({
+    opened: ({ canvas }) => { cropper.open(canvas); reshape(); },
+    async make({ file }) {
+      $('t-preview').hidden = true;
+      const [width, height] = photoSize();
+      if (!valid([width, height])) throw new Error('Enter a width and height from 10 to 300 mm.');
+      const s = sheetLayout(px(value('p-paper')), [width, height], mmToPx(2, DPI), GAP);
+      const count = s.cols * s.rows;
+      if (!count) throw new Error('That photo is too big for this paper. Choose larger paper.');
+      const photo = cropper.render({ width, height });
+      const { canvas, ctx } = makeCanvas(s.width, s.height);
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, s.width, s.height);
+      for (let r = 0; r < s.rows; r++) for (let c = 0; c < s.cols; c++) {
+        const x = s.x + c * (width + GAP), y = s.y + r * (height + GAP);
+        ctx.fillStyle = '#b8bec9'; // a thin line just outside the photo to cut along
+        ctx.fillRect(x - 1, y - 1, width + 2, height + 2);
+        ctx.drawImage(photo, x, y);
+      }
+      const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/jpeg', 0.95));
+      if (!blob) throw new Error('This browser ran out of memory. Close some tabs and try again.');
+      const bytes = setJpegDpi(new Uint8Array(await blob.arrayBuffer()), DPI);
+      $('t-preview').hidden = false;
+      return {
+        file: new File([bytes as BlobPart], `${baseName(file.name)}-print-sheet.jpg`, { type: 'image/jpeg' }),
+        verdict: `${count} ${count === 1 ? 'photo' : 'photos'} on one sheet`,
+        detail: cropper.sourceWidth() < width * 0.9 ? 'Your photo has too few pixels for a sharp print. Use a larger original if you can.' : 'It has enough pixels to print at 300 DPI.',
+      };
+    },
+  });
+  for (const id of ['p-size', 'p-width', 'p-height', 'p-paper']) $(id).addEventListener('input', () => { reshape(); tool.changed(); });
+</script>

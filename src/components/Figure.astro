@@ -1,0 +1,56 @@
+---
+import PhotoBox from './PhotoBox.astro';
+import Outcome from './Outcome.astro';
+---
+<div class="form">
+  <PhotoBox label="Place figure here" aria="Choose a figure"><canvas id="fg-view" role="img" aria-label="Your figure"></canvas></PhotoBox>
+  <div class="answers">
+    <div class="pair">
+      <div class="field"><label for="fg-width">Printed width, mm</label><input type="number" id="fg-width" min="10" max="600" step="any" value="85" inputmode="decimal" /></div>
+      <div class="field"><label for="fg-dpi">Resolution, DPI</label><select id="fg-dpi"><option>300</option><option>500</option><option>600</option><option>1000</option><option>1200</option></select></div>
+    </div>
+    <div class="pair">
+      <div class="field"><label for="fg-type">Format</label><select id="fg-type"><option value="tif">TIFF, LZW</option><option value="png">PNG</option><option value="jpg">JPG</option></select></div>
+      <div class="field"><label for="fg-ink">Colour</label><select id="fg-ink"><option value="rgb">RGB</option><option value="grey">Greyscale</option></select></div>
+    </div>
+    <p class="hint">Copy the width and DPI from your journal’s author guidelines.</p>
+    <Outcome button="Download figure" />
+  </div>
+</div>
+<script>
+  import { baseName, makeCanvas, resize } from '../lib/image';
+  import { formatKb } from '../lib/limits';
+  import { PIXEL_LIMIT, saveAs } from '../lib/save';
+  import { $, createTool, number, value } from '../lib/tool';
+
+  const tool = createTool({
+    opened({ canvas }) {
+      const v = $<HTMLCanvasElement>('fg-view'), s = Math.min(1, 1000 / Math.max(canvas.width, canvas.height));
+      v.width = Math.max(1, canvas.width * s); v.height = Math.max(1, canvas.height * s);
+      v.getContext('2d')!.drawImage(canvas, 0, 0, v.width, v.height);
+    },
+    async make({ file, canvas }) {
+      const mm = number('fg-width'), dpi = number('fg-dpi'), grey = value('fg-ink') === 'grey';
+      if (!(mm >= 10 && mm <= 600)) return 'Enter a printed width from 10 to 600 mm.';
+      const width = Math.round((mm / 25.4) * dpi), height = Math.max(1, Math.round((width * canvas.height) / canvas.width));
+      if (width * height > PIXEL_LIMIT) return `At ${dpi} DPI this would be ${width} × ${height} pixels, more than a browser can handle. Choose a lower DPI or a smaller width.`;
+      const out = makeCanvas(width, height);
+      out.ctx.drawImage(width < canvas.width ? resize(canvas, { width, height }) : canvas, 0, 0, width, height);
+      if (grey) {
+        const image = out.ctx.getImageData(0, 0, width, height), d = image.data;
+        for (let i = 0; i < d.length; i += 4) d[i] = d[i + 1] = d[i + 2] = d[i] * 0.299 + d[i + 1] * 0.587 + d[i + 2] * 0.114;
+        out.ctx.putImageData(image, 0, 0);
+      }
+      const made = await saveAs(out.canvas, `${baseName(file.name)}-${dpi}dpi`, value('fg-type'), dpi, grey);
+      const real = Math.round(canvas.width / (mm / 25.4));
+      return {
+        ...made,
+        verdict: `${width} × ${height} pixels at ${dpi} DPI, ${formatKb(made.file.size)}`,
+        detail: real >= dpi * 0.98
+          ? `Prints ${mm} × ${((mm * height) / width).toFixed(0)} mm. Your original has enough detail for this size.`
+          : `The file meets the number, but your original only has ${real} DPI of real detail at ${mm} mm wide. A reviewer may still call it blurry. Export it larger from the program that made it if you can.`,
+      };
+    },
+  });
+  for (const id of ['fg-width', 'fg-dpi', 'fg-type', 'fg-ink']) $(id).addEventListener('input', () => tool.changed(400));
+</script>

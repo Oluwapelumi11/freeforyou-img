@@ -1,0 +1,22 @@
+---
+import Tool from '../layouts/Tool.astro';
+import Callouts from '../components/Callouts.astro';
+const faq = [
+  { q: "How many labels can I add?", a: "Up to 40." },
+  { q: "Can I leave out the list?", a: "Yes. Leave the names empty and only the numbers are drawn." },
+  { q: "What happens when I remove a number?", a: "The ones after it move down, and keep their names." },
+];
+---
+<Tool name="Part labels" title="Add Numbered Labels to a Photo With a Parts List, Free | freeforyou.tools"
+  description="Tap to number parts, defects or steps in a photo, and print a matching list underneath. For manuals and reports. Free."
+  heading="Number the parts in a photo" intro="Tap each part, type its name, and get one picture with a matching list underneath." {faq}>
+  <Callouts slot="tool" />
+  <h2>How to label a photo</h2>
+  <ol>
+    <li>Add your photo and tap each part.</li>
+    <li>Type what each number means.</li>
+    <li>Download one picture with the list included.</li>
+  </ol>
+  <h2>Useful for</h2>
+  <p>Instruction manuals, defect reports, spare part requests, lab set-ups, and showing a mechanic or landlord exactly what you mean.</p>
+</Tool>

@@ -1,0 +1,22 @@
+---
+import Tool from '../layouts/Tool.astro';
+import Redactor from '../components/Redactor.astro';
+const faq = [
+  { q: 'Can someone remove the black boxes?', a: 'No. The pixels underneath are replaced before the copy is saved, so there is nothing below the box to recover. Anything you leave uncovered is still readable.' },
+  { q: 'Why not use my phone’s marker tool?', a: 'Some phone markers are slightly see-through, even after several strokes, and raising the brightness can reveal the text. These boxes are solid black.' },
+  { q: 'Is blurring just as safe?', a: 'No. Blurred or pixelated numbers can sometimes be worked out, because there are only ten digits to guess from.' },
+  { q: 'What should I cover?', a: 'Anything the other person does not need. Ask them first, because a check that needs your ID number will reject a covered copy.' },
+];
+---
+<Tool name="Black out an ID number" title="Black Out ID Number on a Photo Permanently | freeforyou.tools"
+  description="Cover ID numbers, addresses and barcodes with solid black that cannot be lifted off. Free, and your ID is never uploaded."
+  heading="Black out your ID number for good" intro="Solid boxes that replace what is underneath, not a marker someone can see through." {faq}>
+  <Redactor slot="tool" />
+  <h2>How to hide details on an ID</h2>
+  <ol>
+    <li>Choose a photo of the ID.</li>
+    <li>Drag a box over each detail. Use Undo if you cover too much.</li>
+    <li>Download the copy and zoom in to check it before sending.</li>
+  </ol>
+  <p>Sending it to a landlord or hotel? <a href="/watermark-id-copy/">Stamp the covered copy</a> with its purpose as well.</p>
+</Tool>

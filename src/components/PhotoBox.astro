@@ -1,0 +1,14 @@
+---
+interface Props { label: string; aria: string }
+const { label, aria } = Astro.props;
+---
+<div>
+  <div class="affix" id="t-zone">
+    <input type="file" id="t-file" accept="image/*,.heic,.heif" aria-label={aria} />
+    <div><strong>{label}</strong><span>Tap to choose, or drop a file</span></div>
+  </div>
+  <div class="work" id="t-work" hidden>
+    <slot />
+    <button class="button quiet" type="button" id="t-change">Choose another photo</button>
+  </div>
+</div>

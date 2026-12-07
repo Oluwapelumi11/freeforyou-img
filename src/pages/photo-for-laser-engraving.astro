@@ -1,0 +1,24 @@
+---
+import Tool from '../layouts/Tool.astro';
+import Laser from '../components/Laser.astro';
+const faq = [
+  { q: "What interval should I use?", a: "The one that came out best in your test. Many diode lasers start around 0.1 mm." },
+  { q: "When should I invert?", a: "When the laser leaves a light mark, as on slate, glass or coated metal." },
+  { q: "Why does the preview look odd on screen?", a: "Fine dots can make patterns on a screen. Look at the close-up instead." },
+];
+---
+<Tool name="Laser photo" title="Prepare a Photo for Laser Engraving: Dithered PNG Free | freeforyou.tools"
+  description="Dither a photo to the exact size and line interval of your laser, ready for LightBurn Pass-Through. Free, no upload."
+  heading="Get a photo ready for laser engraving" intro="Makes one dot for every laser position, at your exact size and line interval." {faq}>
+  <Laser slot="tool" />
+  <h2>How to prepare a photo</h2>
+  <ol>
+    <li>Enter the engraved width and the line interval you tested on this material.</li>
+    <li>Adjust brightness and contrast.</li>
+    <li>Import the PNG at the same size, and use Pass-Through.</li>
+  </ol>
+  <h2>Why engraved photos turn to mud</h2>
+  <p>When the software resizes a dithered picture, the dots blur into grey and get dithered again. Making the dots at the final size avoids that.</p>
+  <h2>Test first</h2>
+  <p>Run an interval test on scrap of the same material. Where dots overlap too much, use a wider interval or a brighter picture.</p>
+</Tool>

@@ -1,0 +1,22 @@
+---
+import Tool from '../layouts/Tool.astro';
+import PureWhite from '../components/PureWhite.astro';
+const faq = [
+  { q: "Why was my image rejected when it looks white?", a: "Photos of white paper usually come out light grey, around 235 to 250. Your eye sees white, but software measures it." },
+  { q: "Does it remove shadows?", a: "Only light ones. Darker shadows stay." },
+  { q: "Is this all a marketplace needs?", a: "No. Check its rules on size, cropping and what may appear in the photo." },
+];
+---
+<Tool name="Pure white background" title="Make a Product Photo Background Pure White (255) Free | freeforyou.tools"
+  description="Turn off-white and light grey product backgrounds into pure white, RGB 255, for a whole folder. Free, nothing uploaded."
+  heading="Make an off-white background pure white" intro="Marketplaces can reject a background that only looks white. This makes it exactly 255, 255, 255." {faq}>
+  <PureWhite slot="tool" />
+  <h2>How to fix the background</h2>
+  <ol>
+    <li>Add product photos taken on white or light grey.</li>
+    <li>Adjust the slider until the grey is gone and the product is whole.</li>
+    <li>Download them all.</li>
+  </ol>
+  <h2>What it can and cannot do</h2>
+  <p>It changes only light areas joined to the edge of the photo, so white details inside the product stay as they are. It cannot remove a coloured or busy background. White products on white can lose an edge, so check those closely.</p>
+</Tool>

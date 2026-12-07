@@ -1,0 +1,45 @@
+---
+import PhotoBox from './PhotoBox.astro';
+import Outcome from './Outcome.astro';
+---
+<div class="form">
+  <PhotoBox label="Place photo here" aria="Choose a photo"><canvas id="li-view" role="img" aria-label="About how it will look when lit from behind"></canvas></PhotoBox>
+  <div class="answers">
+    <div class="pair">
+      <div class="field"><label for="li-width">Width, mm</label><input type="number" id="li-width" min="20" max="300" step="any" value="100" inputmode="decimal" /></div>
+      <div class="field"><label for="li-detail">Detail</label><select id="li-detail"><option value="0.4">Normal, 0.4 mm</option><option value="0.25">Fine, 0.25 mm</option></select></div>
+      <div class="field"><label for="li-thin">Thinnest, mm</label><input type="number" id="li-thin" min="0.4" max="3" step="any" value="0.8" inputmode="decimal" /></div>
+      <div class="field"><label for="li-thick">Thickest, mm</label><input type="number" id="li-thick" min="1" max="8" step="any" value="3" inputmode="decimal" /></div>
+    </div>
+    <div class="field"><label for="li-contrast">Contrast</label><input type="range" id="li-contrast" min="-30" max="60" value="10" /></div>
+    <Outcome button="Download STL" />
+  </div>
+</div>
+<script>
+  import { toGrey } from '../lib/dots';
+  import { baseName, makeCanvas, resize } from '../lib/image';
+  import { lithophane } from '../lib/litho';
+  import { $, createTool, number } from '../lib/tool';
+
+  const tool = createTool({
+    maxEdge: 2000,
+    async make({ file, canvas }) {
+      const mm = number('li-width'), thin = number('li-thin'), thick = number('li-thick');
+      if (!(mm >= 20 && mm <= 300)) return 'Enter a width from 20 to 300 mm.';
+      if (!(thin >= 0.4 && thick <= 8 && thick > thin)) return 'The thickest part must be more than the thinnest. Use 0.4 to 8 mm.';
+      const cols = Math.round(mm / number('li-detail')) + 1, rows = Math.max(2, Math.round((cols * canvas.height) / canvas.width));
+      if (cols * rows > 400_000) return 'That is too much detail for one file. Choose normal detail or a smaller width.';
+      const { canvas: small, ctx } = makeCanvas(cols, rows);
+      ctx.drawImage(resize(canvas, { width: cols, height: rows }), 0, 0, cols, rows);
+      const image = ctx.getImageData(0, 0, cols, rows), grey = toGrey(image, { brightness: 0, contrast: number('li-contrast'), invert: false });
+      grey.forEach((v, i) => image.data.set([v, v * 0.93, v * 0.8], i * 4));
+      ctx.putImageData(image, 0, 0);
+      const v = $<HTMLCanvasElement>('li-view');
+      v.width = cols * 2; v.height = rows * 2;
+      v.getContext('2d')!.drawImage(small, 0, 0, cols * 2, rows * 2);
+      const stl = lithophane(grey, cols, rows, mm, thin, thick);
+      return { file: new File([stl as BlobPart], `${baseName(file.name)}-lithophane.stl`, { type: 'model/stl' }), verdict: `${mm} × ${((mm * (rows - 1)) / (cols - 1)).toFixed(0)} × ${thick} mm, ${(stl.length / 1e6).toFixed(1)} MB`, detail: 'Stand it upright in your slicer, use white filament and 100% infill, and add a brim.' };
+    },
+  });
+  for (const id of ['li-width', 'li-detail', 'li-thin', 'li-thick', 'li-contrast']) $(id).addEventListener('input', () => tool.changed(500));
+</script>

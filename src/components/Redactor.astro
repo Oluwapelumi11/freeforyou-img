@@ -1,0 +1,104 @@
+---
+import PhotoBox from './PhotoBox.astro';
+import Outcome from './Outcome.astro';
+---
+<div class="form">
+  <PhotoBox label="Place ID here" aria="Choose a photo of your ID">
+    <canvas id="b-view" class="marking" tabindex="0" role="img" aria-label="Your ID. Drag to cover an area. Arrow keys move the last box, Shift with arrow keys resizes it."></canvas>
+    <div class="actions">
+      <button class="button quiet" type="button" id="b-add">Add a box</button>
+      <button class="button quiet" type="button" id="b-undo" disabled>Undo</button>
+    </div>
+  </PhotoBox>
+  <div class="answers">
+    <div class="field"><h2>Cover what they do not need</h2><p>Drag across each number, address or code you want to hide.</p></div>
+    <p class="hint">Barcodes, QR codes and the lines of letters at the bottom of a passport often repeat your details. Cover those too.</p>
+    <Outcome button="Download covered copy" />
+  </div>
+</div>
+<script>
+  import { baseName, makeCanvas } from '../lib/image';
+  import { $, createTool } from '../lib/tool';
+
+  interface Box { x: number; y: number; w: number; h: number }
+  const view = $<HTMLCanvasElement>('b-view');
+  const undo = $<HTMLButtonElement>('b-undo');
+  let source: HTMLCanvasElement | undefined;
+  let boxes: Box[] = [];
+  let drag: { id: number; x: number; y: number; box: Box } | undefined;
+
+  function cover(ctx: CanvasRenderingContext2D, list: Box[]) {
+    ctx.drawImage(source!, 0, 0);
+    ctx.fillStyle = '#000';
+    for (const b of list) {
+      // Whole pixels only, so no half-covered edge is left to read.
+      const x = Math.floor(b.x), y = Math.floor(b.y);
+      ctx.fillRect(x, y, Math.ceil(b.x + b.w) - x, Math.ceil(b.y + b.h) - y);
+    }
+  }
+  function draw() {
+    cover(view.getContext('2d')!, drag ? [...boxes, drag.box] : boxes);
+    undo.disabled = !boxes.length;
+  }
+  const point = (e: PointerEvent) => {
+    const r = view.getBoundingClientRect();
+    const border = view.clientLeft;
+    const at = (v: number, size: number, max: number) => Math.min(max, Math.max(0, ((v - border) / (size - border * 2)) * max));
+    return { x: at(e.clientX - r.left, r.width, view.width), y: at(e.clientY - r.top, r.height, view.height) };
+  };
+  view.addEventListener('pointerdown', (e) => {
+    if (drag || !source) return;
+    view.setPointerCapture(e.pointerId);
+    const p = point(e);
+    drag = { id: e.pointerId, ...p, box: { ...p, w: 0, h: 0 } };
+  });
+  view.addEventListener('pointermove', (e) => {
+    if (drag?.id !== e.pointerId) return;
+    const p = point(e);
+    drag.box = { x: Math.min(p.x, drag.x), y: Math.min(p.y, drag.y), w: Math.abs(p.x - drag.x), h: Math.abs(p.y - drag.y) };
+    draw();
+  });
+  view.addEventListener('pointerup', (e) => {
+    if (drag?.id !== e.pointerId) return;
+    const { box } = drag;
+    drag = undefined;
+    if (box.w > 4 && box.h > 4) { boxes.push(box); tool.changed(150); }
+    draw();
+  });
+  view.addEventListener('pointercancel', () => { drag = undefined; if (source) draw(); });
+  $('b-add').addEventListener('click', () => {
+    boxes.push({ x: view.width * 0.35, y: view.height * 0.45, w: view.width * 0.3, h: view.height * 0.1 });
+    draw();
+    view.focus();
+    tool.changed(150);
+  });
+  undo.addEventListener('click', () => { boxes.pop(); draw(); tool.changed(0); });
+  view.addEventListener('keydown', (e) => {
+    const b = boxes.at(-1);
+    const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+    if (!b || !d) return;
+    e.preventDefault();
+    const step = Math.max(view.width, view.height) / 100;
+    if (e.shiftKey) { b.w = Math.max(step, b.w + d[0] * step); b.h = Math.max(step, b.h + d[1] * step); }
+    else { b.x = Math.min(view.width - step, Math.max(0, b.x + d[0] * step)); b.y = Math.min(view.height - step, Math.max(0, b.y + d[1] * step)); }
+    draw();
+    tool.changed();
+  });
+
+  const tool = createTool({
+    maxEdge: 3000,
+    opened({ canvas }) { source = canvas; boxes = []; drag = undefined; view.width = canvas.width; view.height = canvas.height; draw(); },
+    async make({ file, canvas }) {
+      if (!boxes.length) return 'Drag across the first thing you want to hide.';
+      const out = makeCanvas(canvas.width, canvas.height);
+      cover(out.ctx, boxes);
+      const blob = await new Promise<Blob | null>((done) => out.canvas.toBlob(done, 'image/jpeg', 0.92));
+      if (!blob) throw new Error('This browser ran out of memory. Close some tabs and try again.');
+      return {
+        file: new File([blob], `${baseName(file.name)}-covered.jpg`, { type: 'image/jpeg' }),
+        verdict: boxes.length === 1 ? '1 area covered' : `${boxes.length} areas covered`,
+        detail: 'What was underneath is not in this copy. Check the whole picture before you send it.',
+      };
+    },
+  });
+</script>

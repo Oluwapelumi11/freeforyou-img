@@ -1,0 +1,40 @@
+---
+import Batch from './Batch.astro';
+---
+<Batch label="Place product photos here" hint="Choose the whole folder" aria="Choose photos to make square">
+  <div class="pair">
+    <div class="field"><label for="q-size">Size</label><select id="q-size"><option value="2000">2000 × 2000 (shops)</option><option value="1080">1080 × 1080 (Instagram)</option><option value="640">640 × 640 (profile)</option></select></div>
+    <div class="field"><label for="q-back">Fill the space with</label><select id="q-back"><option value="#ffffff">White</option><option value="blur">Blurred photo</option><option value="#000000">Black</option></select></div>
+  </div>
+  <div class="field"><label for="q-edge">Space around the photo</label><input type="range" id="q-edge" min="0" max="20" value="0" /></div>
+</Batch>
+<script>
+  import { createBatch } from '../lib/batch';
+  import { baseName, loadImage, makeCanvas, resize } from '../lib/image';
+  import { $, toBlob, value } from '../lib/outcome';
+
+  const batch = createBatch({
+    zipName: 'square-photos.zip',
+    async convert(file) {
+      const size = Number(value('q-size'));
+      const photo = await loadImage(file);
+      const { canvas, ctx } = makeCanvas(size, size);
+      const back = value('q-back');
+      if (back === 'blur') {
+        // Shrinking to a few pixels and back is a blur that works in every browser, Safari included.
+        const tiny = makeCanvas(12, 12);
+        const side = Math.min(photo.width, photo.height);
+        tiny.ctx.drawImage(resize(photo, { width: Math.ceil((photo.width / side) * 24), height: Math.ceil((photo.height / side) * 24) }), ((photo.width / side) * 24 - 24) / 2, ((photo.height / side) * 24 - 24) / 2, 24, 24, 0, 0, 12, 12);
+        const mid = makeCanvas(90, 90);
+        mid.ctx.drawImage(tiny.canvas, 0, 0, 90, 90);
+        ctx.drawImage(mid.canvas, 0, 0, size, size);
+      } else { ctx.fillStyle = back; ctx.fillRect(0, 0, size, size); }
+      const room = size * (1 - Number(value('q-edge')) / 50);
+      const s = room / Math.max(photo.width, photo.height);
+      const w = Math.max(1, Math.round(photo.width * s)), h = Math.max(1, Math.round(photo.height * s));
+      ctx.drawImage(s < 1 ? resize(photo, { width: w, height: h }) : photo, Math.round((size - w) / 2), Math.round((size - h) / 2), w, h);
+      return { blob: await toBlob(canvas, 'image/jpeg', 0.92), name: `${baseName(file.name)}-square.jpg`, note: s > 1.3 ? 'Done, but the original is small' : 'Done' };
+    },
+  });
+  for (const id of ['q-size', 'q-back', 'q-edge']) $(id).addEventListener('input', () => batch.changed());
+</script>

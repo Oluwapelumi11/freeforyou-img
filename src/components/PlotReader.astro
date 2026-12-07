@@ -1,0 +1,63 @@
+---
+import PhotoBox from './PhotoBox.astro';
+import Outcome from './Outcome.astro';
+---
+<div class="form">
+  <PhotoBox label="Place graph here" aria="Choose an image of a graph">
+    <canvas class="marking" id="pl-view" tabindex="0" role="img" aria-label="Mark two known points on each axis, then each data point. Arrow keys aim and Enter marks."></canvas>
+    <p class="hint">Press and slide to aim with the close-up. Tap a data point again to remove it.</p>
+  </PhotoBox>
+  <div class="answers">
+    <p><strong id="pl-next">First, mark a point on the X axis where you know the value.</strong></p>
+    <div class="pair">
+      <div class="field"><label for="pl-x1">X at point X1</label><input type="number" id="pl-x1" step="any" value="0" /></div>
+      <div class="field"><label for="pl-x2">X at point X2</label><input type="number" id="pl-x2" step="any" value="10" /></div>
+      <div class="field"><label for="pl-y1">Y at point Y1</label><input type="number" id="pl-y1" step="any" value="0" /></div>
+      <div class="field"><label for="pl-y2">Y at point Y2</label><input type="number" id="pl-y2" step="any" value="100" /></div>
+      <div class="field"><label for="pl-xlog">X axis</label><select id="pl-xlog"><option value="">Linear</option><option value="1">Log</option></select></div>
+      <div class="field"><label for="pl-ylog">Y axis</label><select id="pl-ylog"><option value="">Linear</option><option value="1">Log</option></select></div>
+    </div>
+    <div class="actions"><button class="button quiet" type="button" id="pl-undo">Undo last</button></div>
+    <Outcome button="Download CSV" />
+  </div>
+</div>
+<script>
+  import { baseName } from '../lib/image';
+  import { createMarks, dot } from '../lib/marks';
+  import { readPlot } from '../lib/plot';
+  import { $, createTool, number, value } from '../lib/tool';
+
+  const axis = ['X1', 'X2', 'Y1', 'Y2'];
+  const steps = ['First, mark a point on the X axis where you know the value.', 'Mark a second known point on the X axis, as far away as you can.', 'Now mark a known point on the Y axis.', 'Mark a second known point on the Y axis, as far away as you can.', 'Check the four axis values below, then mark each data point.'];
+  const marks = createMarks($<HTMLCanvasElement>('pl-view'), {
+    fixed: 4,
+    changed: () => { $('pl-next').textContent = steps[Math.min(4, marks.points().length)]; tool.changed(400); },
+    paint: (ctx, points) => points.forEach((p, i) => {
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = i < 4 ? '#1551d4' : '#c62828';
+      ctx.beginPath();
+      ctx.moveTo(p.x - 12, p.y); ctx.lineTo(p.x + 12, p.y); ctx.moveTo(p.x, p.y - 12); ctx.lineTo(p.x, p.y + 12);
+      ctx.stroke();
+      if (i < 4) dot(ctx, { x: p.x + 26, y: p.y - 22 }, 17, '#1551d4', axis[i]); else dot(ctx, p, 5, '#c62828');
+    }),
+  });
+  const tool = createTool({
+    maxEdge: 4000,
+    opened({ canvas }) { marks.open(canvas); $('pl-next').textContent = steps[0]; },
+    async make({ file, canvas }) {
+      const points = marks.points();
+      if (points.length < 5) return points.length < 4 ? `${4 - points.length} axis ${points.length === 3 ? 'point' : 'points'} to go.` : 'Now mark the data points.';
+      const read = readPlot(points, { from: number('pl-x1'), to: number('pl-x2'), log: !!value('pl-xlog') }, { from: number('pl-y1'), to: number('pl-y2'), log: !!value('pl-ylog') });
+      const rows = points.slice(4).map(read).sort((a, b) => a[0] - b[0]);
+      const show = (v: number) => String(Number(v.toPrecision(5)));
+      const [a, b] = [read(points[4]), read({ x: points[4].x + canvas.width / 1000, y: points[4].y + canvas.height / 1000 })];
+      return {
+        file: new File([`x,y\r\n${rows.map((r) => r.map(show).join(',')).join('\r\n')}\r\n`], `${baseName(file.name)}-data.csv`, { type: 'text/csv' }),
+        verdict: `${rows.length} ${rows.length === 1 ? 'point' : 'points'} read`,
+        detail: `Last point: ${read(points.at(-1)!).map(show).join(', ')}. A tiny slip in marking changes X by about ${Number(Math.abs(b[0] - a[0]).toPrecision(2))} and Y by about ${Number(Math.abs(b[1] - a[1]).toPrecision(2))}.`,
+      };
+    },
+  });
+  $('pl-undo').addEventListener('click', () => marks.undo());
+  for (const id of ['pl-x1', 'pl-x2', 'pl-y1', 'pl-y2', 'pl-xlog', 'pl-ylog']) $(id).addEventListener('input', () => tool.changed(300));
+</script>

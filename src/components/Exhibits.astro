@@ -1,0 +1,77 @@
+---
+import Pile from './Pile.astro';
+---
+<Pile label="Place evidence here" hint="Photos and screenshots, up to 100" aria="Choose photos and screenshots" button="Download PDF" alt="The first exhibit">
+  <div class="field"><label for="ex-title">Case or matter</label><input type="text" id="ex-title" maxlength="120" placeholder="Optional" autocomplete="off" /></div>
+  <div class="pair">
+    <div class="field"><label for="ex-style">Numbering</label><select id="ex-style"><option value="letter">Exhibit A, B, C</option><option value="number">Exhibit 1, 2, 3</option><option value="bates">Page numbers: ABC0001</option></select></div>
+    <div class="field"><label for="ex-start">Start at number</label><input type="number" id="ex-start" min="1" max="999999" value="1" inputmode="numeric" /></div>
+  </div>
+  <div class="pair">
+    <div class="field"><label for="ex-word">Word or prefix</label><input type="text" id="ex-word" maxlength="20" value="Exhibit" autocomplete="off" /></div>
+    <div class="field"><label for="ex-paper">Paper</label><select id="ex-paper"><option value="210,297">A4</option><option value="215.9,279.4">US Letter</option></select></div>
+  </div>
+  <div class="field"><label for="ex-index">Index page</label><select id="ex-index"><option value="hash">List with dates and file fingerprints</option><option value="plain">List only</option><option value="none">No index</option></select></div>
+</Pile>
+<script>
+  import { exhibitLabel } from '../lib/exhibit';
+  import { formatKb } from '../lib/limits';
+  import { $, number, value } from '../lib/outcome';
+  import { placeImage, textBlock } from '../lib/pagetext';
+  import { makePdf, mmToPt, type PdfPage } from '../lib/pdf';
+  import { createPile } from '../lib/pile';
+  import { longDate, whenTaken } from '../lib/taken';
+
+  const sha256 = async (file: File) => crypto.subtle ? [...new Uint8Array(await crypto.subtle.digest('SHA-256', await file.arrayBuffer()))].map((b) => b.toString(16).padStart(2, '0')).join('') : '';
+  const pile = createPile({
+    maxEdge: 2200, least: 1, most: 100, more: 'Add at least one photo or screenshot.', note: 'What it shows', light: true,
+    async make(photos, check) {
+      const start = number('ex-start');
+      if (!Number.isInteger(start) || start < 1) return 'Enter the first number as a whole number, such as 1.';
+      const [W, H] = value('ex-paper').split(',').map(Number);
+      const M = 18, wide = W - M * 2, title = value('ex-title'), kind = value('ex-index');
+      const label = (i: number) => exhibitLabel(value('ex-style'), value('ex-word'), start + i);
+      const sheet = (): PdfPage => ({ width: mmToPt(W), height: mmToPt(H), images: [] });
+      const exhibits: PdfPage[] = [], index: PdfPage[] = [];
+      let y = Infinity;
+      for (const [i, p] of photos.entries()) {
+        check();
+        const page = sheet();
+        if (title.trim()) page.images.push((await textBlock([{ text: title, pt: 9, most: 1 }], M, 10, wide)).image);
+        const foot = await textBlock([{ text: label(i), pt: 16, bold: true, most: 1 }, { text: p.note, pt: 10 }], M, 0, wide, 'center');
+        foot.image.y = mmToPt(H - 14 - foot.height);
+        page.images.push(placeImage(p.jpeg!, M, 18, wide, H - 18 - 14 - foot.height - 5), foot.image);
+        exhibits.push(page);
+        if (kind === 'none') continue;
+        const when = await whenTaken(p.file);
+        const row = await textBlock([
+          { text: `${label(i)}${p.note.trim() ? `: ${p.note}` : ''}`, pt: 11, bold: true },
+          { text: `File: ${p.file.name}`, pt: 9, most: 2 },
+          ...(kind === 'hash' ? [{ text: when.date ? `Date recorded by the camera: ${longDate(when.date)}, ${when.time}` : 'No camera date in this file', pt: 9 }, { text: `SHA-256: ${(await sha256(p.file)) || 'not available in this browser'}`, pt: 7.5 }] : []),
+        ], M, 0, wide);
+        if (y + row.height > H - 16) {
+          index.push(sheet());
+          const head = await textBlock([{ text: 'Index of exhibits', pt: 18, bold: true }, { text: title, pt: 10 }], M, 16, wide);
+          index.at(-1)!.images.push(head.image);
+          y = 16 + head.height + 6;
+        }
+        row.image.y = mmToPt(y);
+        index.at(-1)!.images.push(row.image);
+        y += row.height + 4;
+      }
+      const pdf = makePdf([...index, ...exhibits]);
+      return {
+        file: new File([pdf as BlobPart], 'exhibits.pdf', { type: 'application/pdf' }),
+        preview: new Blob([photos[0].jpeg!.bytes as BlobPart], { type: 'image/jpeg' }),
+        verdict: `${label(0)}${photos.length > 1 ? ` to ${label(photos.length - 1)}` : ''}, ${formatKb(pdf.length)}`,
+        detail: `${index.length + exhibits.length} pages. Keep the original files too. This PDF holds copies for reading.`,
+      };
+    },
+  });
+  $('ex-style').addEventListener('input', () => {
+    const bates = value('ex-style') === 'bates', word = $<HTMLInputElement>('ex-word');
+    if (bates && word.value === 'Exhibit') word.value = 'ABC';
+    if (!bates && word.value === 'ABC') word.value = 'Exhibit';
+  });
+  for (const id of ['ex-title', 'ex-style', 'ex-start', 'ex-word', 'ex-paper', 'ex-index']) $(id).addEventListener('input', () => pile.changed(700));
+</script>

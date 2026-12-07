@@ -1,0 +1,43 @@
+---
+import PhotoBox from './PhotoBox.astro';
+import Outcome from './Outcome.astro';
+---
+<div class="form">
+  <PhotoBox label="Place rejected file here" aria="Choose the file that was rejected"><img id="t-preview" alt="Your repaired picture" /></PhotoBox>
+  <div class="answers">
+    <div class="field"><h2>What is wrong with it</h2><p id="f-summary">Choose the file to find out.</p></div>
+    <ul class="issues" id="f-issues" hidden></ul>
+    <Outcome button="Download standard JPG" />
+  </div>
+</div>
+<script>
+  import { inspect } from '../lib/inspect';
+  import { baseName } from '../lib/image';
+  import { formatKb } from '../lib/limits';
+  import { $, createTool, toBlob } from '../lib/tool';
+
+  // Inspect before the picture is decoded, because a broken file may never open.
+  async function report(file: File) {
+    const { type, issues } = inspect(new Uint8Array(await file.arrayBuffer()), file.name);
+    $('f-summary').textContent = type === 'unknown' ? 'This is not a picture format we recognise.'
+      : type === 'web page' ? 'This is a saved web page, not a picture. Open the picture itself, then save it again.'
+      : type === 'PDF' ? 'This is a PDF, not a picture. Use our PDF to JPG tool instead.'
+      : issues.length ? `This is a ${type} file. These could be the reason:` : `This is a normal ${type} file. Check the form’s size and dimension limits.`;
+    $('f-issues').replaceChildren(...issues.map((textContent) => Object.assign(document.createElement('li'), { textContent })));
+    $('f-issues').hidden = !issues.length;
+  }
+  $<HTMLInputElement>('t-file').addEventListener('change', (e) => { const f = (e.target as HTMLInputElement).files?.[0]; if (f) report(f); }, { capture: true });
+  $('t-zone').addEventListener('drop', (e) => { const f = e.dataTransfer?.files[0]; if (f) report(f); });
+
+  createTool({
+    async make({ file, canvas }) {
+      const blob = await toBlob(canvas, 'image/jpeg', 0.95);
+      const name = baseName(file.name).normalize('NFKD').replace(/[^\w-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60) || 'photo';
+      return {
+        file: new File([blob], `${name}-fixed.jpg`, { type: 'image/jpeg' }),
+        verdict: 'Saved as a standard JPG',
+        detail: `${canvas.width} × ${canvas.height} pixels, ${formatKb(blob.size)}. Normal colours, simple file name, no hidden details.`,
+      };
+    },
+  });
+</script>

@@ -1,0 +1,22 @@
+---
+import Tool from '../layouts/Tool.astro';
+import SignatureCleaner from '../components/SignatureCleaner.astro';
+const faq = [
+  { q: 'What gives the best result?', a: 'A black or blue pen on plain white paper, photographed straight on. Fill the picture with paper, so no table edge is showing.' },
+  { q: 'Can it remove the lines on ruled paper?', a: 'Not reliably. Pale lines may disappear when you reduce pen strength, but dark ones stay. Plain paper is quicker.' },
+  { q: 'Should I choose JPG or PNG?', a: 'JPG for application forms. PNG for placing your signature over text in Word or a PDF, because its background is see-through.' },
+];
+---
+<Tool name="Clean a signature photo" title="Clean Signature Photo: White Background, Under 20KB | freeforyou.tools"
+  description="Turn a photo of your signature into a clean white JPG under 20KB, or a transparent PNG. Shadows removed, no upload, free."
+  heading="Turn a photo of your signature into a clean file" intro="Removes the grey paper and soft shadows, trims the empty space, and fits the form’s size limit." {faq}>
+  <SignatureCleaner slot="tool" />
+  <h2>How to make a signature file</h2>
+  <ol>
+    <li>Sign plain white paper and take a photo in good light.</li>
+    <li>Choose the photo. The paper turns white and the edges are trimmed.</li>
+    <li>Adjust pen strength if strokes are faint, then download.</li>
+  </ol>
+  <h2>How it handles shadows</h2>
+  <p>The tool compares each spot with the paper right around it, rather than using one brightness for the whole photo. A soft shadow is treated as darker paper, not as ink. A hard-edged shadow can leave a mark, so move the paper or the light if you see one.</p>
+</Tool>

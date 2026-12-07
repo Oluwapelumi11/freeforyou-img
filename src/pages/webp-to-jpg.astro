@@ -1,0 +1,20 @@
+---
+import Tool from '../layouts/Tool.astro';
+import Webp from '../components/Webp.astro';
+const faq = [
+  { q: "Why did my picture save as WebP?", a: "Websites use it because the files are smaller. Many older programs and forms do not accept it." },
+  { q: "Do animations stay animated?", a: "No. Only the first frame is saved." },
+  { q: "Is quality lost?", a: "JPG loses a little that is hard to see. PNG loses nothing but makes larger files." },
+];
+---
+<Tool name="WebP to JPG converter" title="WebP to JPG or PNG: Convert Many at Once Free | freeforyou.tools"
+  description="Convert WebP, AVIF, PNG, GIF and BMP pictures to JPG or PNG in bulk. No upload, no limit, no sign-up."
+  heading="Turn WebP pictures into normal ones" intro="For pictures saved from the web that will not open, print or upload." {faq}>
+  <Webp slot="tool" />
+  <h2>How to convert them</h2>
+  <ol>
+    <li>Choose one picture or a whole folder.</li>
+    <li>Pick JPG, or PNG to keep see-through areas.</li>
+    <li>Download one file, or a ZIP of all of them.</li>
+  </ol>
+</Tool>

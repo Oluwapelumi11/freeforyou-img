@@ -1,0 +1,22 @@
+---
+import Tool from '../layouts/Tool.astro';
+import ScaleBar from '../components/ScaleBar.astro';
+const faq = [
+  { q: "Where do I find the pixel size?", a: "In the microscope software or the image’s information panel. It is often given as µm per pixel." },
+  { q: "Can it open TIFF, CZI or ND2 files?", a: "No. Export a PNG at full size from the microscope software or Fiji first." },
+  { q: "Can I reuse the calibration?", a: "Yes. The result shows the size of one pixel. Enter that for other images taken at the same magnification and camera settings." },
+];
+---
+<Tool name="Scale bar" title="Add a Scale Bar to a Microscope Image Free, Online | freeforyou.tools"
+  description="Calibrate from a known length or pixel size, then add an accurate scale bar to a microscope or specimen image. Free."
+  heading="Add a scale bar to a microscope image" intro="Mark a length you know, or enter the pixel size, and get a bar of the right length." {faq}>
+  <ScaleBar slot="tool" />
+  <h2>How to add a scale bar</h2>
+  <ol>
+    <li>Add an image at its original size.</li>
+    <li>Mark a known length, such as a stage micrometer, or enter the size of one pixel.</li>
+    <li>Choose the bar length and download a PNG.</li>
+  </ol>
+  <h2>Use the original image</h2>
+  <p>Pixel size is only right for the original. If the image was resized or cropped and enlarged, mark a known length in it instead.</p>
+</Tool>

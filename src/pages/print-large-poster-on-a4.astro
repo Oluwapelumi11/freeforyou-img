@@ -1,0 +1,19 @@
+---
+import Tool from '../layouts/Tool.astro';
+import Poster from '../components/Poster.astro';
+const faq = [
+  { q: "How big is the poster?", a: "The size is shown with your result. Three upright A4 pages across is 57 cm wide." },
+  { q: "Will it be blurry?", a: "The result tells you. Simple drawings and text enlarge better than small photos." },
+];
+---
+<Tool name="Print a poster on A4 pages" title="Print a Large Poster on A4 Pages (PDF) Free | freeforyou.tools"
+  description="Split a picture across A4 or Letter pages, print them and tape them together. Free PDF, and nothing is uploaded."
+  heading="Print a poster with a normal printer" intro="Splits your picture across several pages, ready to trim and tape." {faq}>
+  <Poster slot="tool" />
+  <h2>How to make the poster</h2>
+  <ol>
+    <li>Choose your picture and how many pages wide it should be.</li>
+    <li>Download the PDF and print it at 100%.</li>
+    <li>Trim the white edges and tape the pages, left to right, then down.</li>
+  </ol>
+</Tool>

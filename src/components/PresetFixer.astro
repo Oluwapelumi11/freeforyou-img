@@ -1,0 +1,55 @@
+---
+import PhotoBox from './PhotoBox.astro';
+import Outcome from './Outcome.astro';
+import type { PresetItem } from '../data/presets';
+interface Props { items: PresetItem[]; short: string }
+const { items, short } = Astro.props;
+---
+<div class="form" id="e-form" data-items={JSON.stringify(items)} data-short={short}>
+  <PhotoBox label="Affix it here" aria="Choose the picture to prepare">
+    <canvas id="e-view" tabindex="0" role="img" aria-label="Crop area. Drag, or use the arrow keys, to move the picture."></canvas>
+    <div class="field" id="e-zoombox"><label for="e-zoom">Zoom</label><input type="range" id="e-zoom" min="1" max="5" step="0.05" value="1" /></div>
+  </PhotoBox>
+  <div class="answers">
+    <div class="field" hidden={items.length < 2}><label for="e-item">What are you uploading?</label><select id="e-item">{items.map((i, k) => <option value={k}>{i.name}</option>)}</select></div>
+    <div class="field"><strong>The rule</strong><p id="e-rule">{items[0].rule}</p><p class="hint" id="e-ours">{items[0].ours}</p></div>
+    <Outcome button="Download JPG" />
+  </div>
+</div>
+<script>
+  import type { PresetItem } from '../data/presets';
+  import { createCropper } from '../lib/crop';
+  import { fitFixedSize } from '../lib/fit';
+  import { encodeJpeg } from '../lib/image';
+  import { setJpegDpi } from '../lib/jpeg';
+  import { formatKb, toByteRange } from '../lib/limits';
+  import { $, createTool, value } from '../lib/tool';
+
+  const items: PresetItem[] = JSON.parse($('e-form').dataset.items!);
+  const item = () => items[Number(value('e-item'))];
+  const cropper = createCropper($<HTMLCanvasElement>('e-view'), $<HTMLInputElement>('e-zoom'), () => tool.changed());
+  function reshape() {
+    const i = item();
+    $('e-rule').textContent = i.rule;
+    $('e-ours').textContent = i.ours ?? '';
+    $('e-zoombox').hidden = !!i.whole;
+    cropper.shape(i.width / i.height, i.whole);
+  }
+  const tool = createTool({
+    opened: ({ canvas }) => { cropper.open(canvas); reshape(); },
+    async make(_, check) {
+      const i = item();
+      const limit = toByteRange(i.minKb, i.maxKb);
+      if (!limit.ok) throw new Error(limit.message);
+      const canvas = cropper.render(i);
+      const fit = await fitFixedSize(i, limit.range, async (_, q) => { check(); return setJpegDpi(await encodeJpeg(canvas, q), 300); });
+      const soft = cropper.sourceWidth() < i.width * 0.9 ? ' Your picture is small, so it may look soft. Use a larger original if you can.' : '';
+      return {
+        file: new File([fit.bytes as BlobPart], `${$('e-form').dataset.short}-${i.name}.jpg`.toLowerCase().replace(/[^\w.]+/g, '-'), { type: 'image/jpeg' }),
+        verdict: `${i.width} × ${i.height} pixels, ${formatKb(fit.bytes.length)}`,
+        detail: `The dimensions, file size and format match the rule. Check the background and the size of your face yourself.${soft}`,
+      };
+    },
+  });
+  $('e-item').addEventListener('input', () => { reshape(); tool.changed(0); });
+</script>

@@ -1,0 +1,21 @@
+---
+import Tool from '../layouts/Tool.astro';
+import NameDate from '../components/NameDate.astro';
+const faq = [
+  { q: "Does every exam need this?", a: "No, and some refuse it. Add a name and date only when your notice asks for them." },
+  { q: "Which date should I use?", a: "The day the photo was taken, not the day you apply, unless the notice says otherwise." },
+  { q: "Does the strip cover my photo?", a: "No. It is added below, so the picture becomes slightly taller." },
+];
+---
+<Tool name="Add name and date to photo" title="Add Name and Date to a Photo for Exam Forms Free | freeforyou.tools"
+  description="Print your name and photo date on a white strip below your passport photo, and fit the KB limit. Free, nothing uploaded."
+  heading="Add your name and date to a photo" intro="Some exam forms want both printed below the photo. This adds a neat white strip." {faq}>
+  <NameDate slot="tool" />
+  <h2>How to add them</h2>
+  <ol>
+    <li>Choose your passport-style photo.</li>
+    <li>Enter your name and the date the photo was taken.</li>
+    <li>Set the KB limit and download.</li>
+  </ol>
+  <p>If the form also sets exact pixels, take the result to <a href="/resize-image-pixels-dpi/">dimensions and DPI</a> and choose to keep the whole photo.</p>
+</Tool>

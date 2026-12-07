@@ -1,0 +1,25 @@
+---
+import Batch from './Batch.astro';
+---
+<Batch label="Place iPhone photos here" hint="Choose one or hundreds of HEIC files" aria="Choose iPhone photos" accept=".heic,.heif,image/heic,image/heif">
+  <div class="field"><label for="h-quality">Quality</label><select id="h-quality"><option value="0.92">High</option><option value="0.8">Smaller files</option></select></div>
+</Batch>
+<script>
+  import { createBatch } from '../lib/batch';
+  import { readDetails } from '../lib/details';
+  import { baseName, heicToJpeg } from '../lib/image';
+  import { $, value } from '../lib/outcome';
+
+  const batch = createBatch({
+    zipName: 'iphone-photos.zip',
+    accept: (f) => /\.hei[cf]$/i.test(f.name) || /hei[cf]/.test(f.type),
+    refuse: 'Choose files ending in .heic or .heif. Other photos do not need converting here.',
+    async convert(file) {
+      const blob = await heicToJpeg(file, Number(value('h-quality')));
+      // Give each file the date the photo was taken, so it still sorts correctly.
+      const t = String((await readDetails(file))?.DateTimeOriginal ?? '').match(/^(\d{4}):(\d\d):(\d\d) (\d\d):(\d\d):(\d\d)/)?.slice(1).map(Number);
+      return { blob, name: `${baseName(file.name)}.jpg`, date: t && new Date(t[0], t[1] - 1, t[2], t[3], t[4], t[5]) };
+    },
+  });
+  $('h-quality').addEventListener('input', () => batch.changed());
+</script>

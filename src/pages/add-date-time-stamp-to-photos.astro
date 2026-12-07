@@ -1,0 +1,22 @@
+---
+import Tool from '../layouts/Tool.astro';
+import DateStamp from '../components/DateStamp.astro';
+const faq = [
+  { q: "Why does it say no date recorded?", a: "The photo was probably a screenshot or came through a chat app. Use the original." },
+  { q: "Does a stamp prove when the photo was taken?", a: "Not by itself, because camera clocks can be wrong and stamps can be edited. Keep the original file with it." },
+  { q: "Which time zone is shown?", a: "The time your camera was set to when you took the photo." },
+];
+---
+<Tool name="Date stamp" title="Add Date and Time Stamp to Photos From EXIF, in Bulk Free | freeforyou.tools"
+  description="Print the real date, time and GPS from each photo onto the picture, for a whole folder at once. Free, and nothing is uploaded."
+  heading="Stamp photos with the date they were taken" intro="Reads the date and time inside each photo and prints it in the corner." {faq}>
+  <DateStamp slot="tool" />
+  <h2>How to add the stamp</h2>
+  <ol>
+    <li>Add original photos, straight from the phone or camera.</li>
+    <li>Type a job number if you need one, and choose whether to show GPS.</li>
+    <li>Download the stamped copies.</li>
+  </ol>
+  <h2>It will not make up a date</h2>
+  <p>If a photo has no recorded date, it is left out and the list says so. The date of the file is not used, because it often shows when the photo was copied, not taken.</p>
+</Tool>

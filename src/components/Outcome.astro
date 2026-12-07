@@ -1,0 +1,13 @@
+---
+interface Props { button: string; preview?: string }
+const { button, preview } = Astro.props;
+---
+<p role="status" id="t-status">Your photo stays on this device.</p>
+<div class="outcome" id="t-outcome" hidden>
+  <div><p class="verdict" id="t-verdict"></p><p id="t-detail"></p></div>
+  <div class="actions">
+    <a class="button" id="t-download">{button}</a>
+    <button class="button quiet" type="button" id="t-share" hidden>Save or share</button>
+  </div>
+  {preview && <img class="sheet" id="t-preview" alt={preview} />}
+</div>

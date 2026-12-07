@@ -1,0 +1,79 @@
+---
+import PhotoBox from './PhotoBox.astro';
+import Outcome from './Outcome.astro';
+---
+<div class="form">
+  <PhotoBox label="Place photo here" aria="Choose a photo to check"><img id="t-preview" alt="Your photo without hidden details" /></PhotoBox>
+  <div class="answers">
+    <div class="field"><h2>What this photo says about you</h2><p id="m-summary">Choose a photo to see the details hidden inside it.</p></div>
+    <dl class="facts" id="m-facts" hidden></dl>
+    <Outcome button="Download clean photo" />
+  </div>
+</div>
+<script>
+  import exifr from 'exifr';
+  import { readDetails } from '../lib/details';
+  import { baseName } from '../lib/image';
+  import { isJpeg } from '../lib/jpeg';
+  import { formatKb } from '../lib/limits';
+  import { cleanJpeg, cleanPng, isPng } from '../lib/metadata';
+  import { $, createTool } from '../lib/tool';
+
+  async function facts(file: Blob): Promise<[string, string][] | undefined> {
+    const d = await readDetails(file);
+    if (!d) return undefined;
+    const text = (...v: unknown[]) => v.filter((x) => typeof x === 'string' || typeof x === 'number').map(String).map((s) => s.replace(/\0/g, '').trim()).filter(Boolean).join(' ');
+    const when = text(d.DateTimeOriginal ?? d.CreateDate ?? d.ModifyDate).replace(/^(\d{4}):(\d\d):(\d\d)/, '$1-$2-$3');
+    const place = Number.isFinite(d.latitude) && Number.isFinite(d.longitude) ? `${d.latitude.toFixed(5)}, ${d.longitude.toFixed(5)}` : '';
+    const all: [string, string][] = [
+      ['Location', place], ['Taken', when], ['Device', text(d.Make, d.Model)], ['Serial number', text(d.BodySerialNumber ?? d.SerialNumber)],
+      ['Owner', text(d.OwnerName ?? d.CameraOwnerName ?? d.Artist ?? d.Byline)], ['Copyright', text(d.Copyright)],
+      ['Software', text(d.Software ?? d.CreatorTool)], ['Description', text(d.ImageDescription ?? d.Caption)],
+    ];
+    return all.filter(([, v]) => v);
+  }
+
+  createTool({
+    async opened({ file }) {
+      const read = await facts(file);
+      const found = read ?? [];
+      const list = $('m-facts');
+      list.replaceChildren(...found.map(([k, v]) => {
+        const row = document.createElement('div');
+        row.append(Object.assign(document.createElement('dt'), { textContent: k }), Object.assign(document.createElement('dd'), { textContent: v }));
+        return row;
+      }));
+      list.hidden = !found.length;
+      $('m-summary').textContent = !read
+        ? 'The details in this file could not be read, so it may still hold your location. The clean copy will not.'
+        : found.some(([k]) => k === 'Location')
+        ? 'It records where it was taken. Paste the location into a map to see how exact it is.'
+        : found.length ? 'No location found, but it records these details.' : 'No location, date or device details found.';
+    },
+    async make({ file, canvas }) {
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      let out: Blob | null = null;
+      let exact = true;
+      let type = 'image/jpeg';
+      try {
+        if (isJpeg(bytes)) {
+          const orientation = await exifr.orientation(bytes).catch(() => 1);
+          out = new Blob([cleanJpeg(bytes, orientation ?? 1) as BlobPart]);
+        } else if (isPng(bytes)) { out = new Blob([cleanPng(bytes) as BlobPart]); type = 'image/png'; }
+      } catch { out = null; } // unusual file: redraw it instead
+      if (!out) {
+        exact = false;
+        type = 'image/jpeg';
+        out = await new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/jpeg', 0.95));
+      }
+      if (!out) throw new Error('This browser ran out of memory. Close some tabs and try again.');
+      const left = await facts(out);
+      if (!left || left.length) throw new Error('Some details could not be removed from this file. Do not share it yet.');
+      return {
+        file: new File([out], `${baseName(file.name)}-clean.${type === 'image/png' ? 'png' : 'jpg'}`, { type }),
+        verdict: 'Hidden details removed',
+        detail: `${formatKb(out.size)}. ${exact ? 'The picture quality is unchanged.' : 'Saved as a high-quality JPG.'}`,
+      };
+    },
+  });
+</script>

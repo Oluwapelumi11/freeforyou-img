@@ -1,0 +1,21 @@
+---
+import Tool from '../layouts/Tool.astro';
+import PrintCheck from '../components/PrintCheck.astro';
+const faq = [
+  { q: "Does changing the DPI setting help?", a: "No. It changes a label in the file. Only more pixels give a sharper print." },
+  { q: "Why is my photo so small?", a: "Chat apps shrink photos. Ask for it as a document, or by email." },
+];
+---
+<Tool name="Photo print size checker" title="How Big Can I Print This Photo? Free Size Checker | freeforyou.tools"
+  description="See how large you can print a photo before it looks blurry, from 4x6 to A1. Free, instant, and nothing is uploaded."
+  heading="How big can you print this photo?" intro="Find out before you pay for a blurry canvas." {faq}>
+  <PrintCheck slot="tool" />
+  <h2>How to check</h2>
+  <ol>
+    <li>Choose the original photo.</li>
+    <li>See which sizes print sharp, good, soft or blurry.</li>
+    <li>Order the largest size marked good or better.</li>
+  </ol>
+  <h2>When lower numbers are fine</h2>
+  <p>The results assume you look at the print up close. A large poster across a room can look fine at 100 DPI, because you stand further back.</p>
+</Tool>

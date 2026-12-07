@@ -1,0 +1,24 @@
+---
+import Tool from '../layouts/Tool.astro';
+import Laser from '../components/Laser.astro';
+const faq = [
+  { q: "Does it separate colours?", a: "No. It makes one black film from one picture. Split the colours in your design program, then bring each one here." },
+  { q: "When should I invert?", a: "When printing light ink on dark fabric, so ink goes where the picture is light." },
+  { q: "Why must I print at 100%?", a: "Any resizing changes the dots and can add patterns." },
+];
+---
+<Tool name="Halftone maker" title="Halftone Generator for Screen Printing: Set LPI and Angle | freeforyou.tools"
+  description="Turn a photo into a screen print halftone at your LPI, angle and print size, as a PNG for film. Free, without a RIP."
+  heading="Make a halftone for screen printing" intro="Round dots at your lines per inch and angle, in solid black for film. No RIP needed." {faq}>
+  <Laser slot="tool" film />
+  <h2>How to make the film</h2>
+  <ol>
+    <li>Enter the print width and your printer’s DPI.</li>
+    <li>Set lines per inch and angle to suit your mesh.</li>
+    <li>Print the PNG on film at 100%.</li>
+  </ol>
+  <h2>Choosing lines per inch</h2>
+  <p>A common rule is to divide the mesh count, in threads per inch, by 4 or 5. A 230 mesh suits roughly 45 to 55 lines.</p>
+  <h2>Choosing an angle</h2>
+  <p>22.5 degrees is a common choice for one colour. Angles that line up with the mesh can cause wavy patterns, so make a test print.</p>
+</Tool>

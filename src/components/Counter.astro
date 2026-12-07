@@ -1,0 +1,47 @@
+---
+import PhotoBox from './PhotoBox.astro';
+import Outcome from './Outcome.astro';
+---
+<div class="form">
+  <PhotoBox label="Place photo here" aria="Choose a photo to count in">
+    <canvas class="marking" id="ct-view" tabindex="0" role="img" aria-label="Tap to count something. Tap a mark to remove it. Arrow keys aim and Enter marks."></canvas>
+    <p class="hint">Tap each item once. Tap a mark to remove it. Press and slide for a close-up.</p>
+  </PhotoBox>
+  <div class="answers">
+    <div class="field"><label for="ct-kind">Now counting</label><select id="ct-kind"><option value="0">Type 1, red</option><option value="1">Type 2, blue</option><option value="2">Type 3, green</option><option value="3">Type 4, purple</option></select></div>
+    <div class="field"><label for="ct-name">Name this type</label><input type="text" id="ct-name" maxlength="30" placeholder="Such as colonies or pipes" autocomplete="off" /></div>
+    <div class="actions"><button class="button quiet" type="button" id="ct-undo">Undo last</button></div>
+    <Outcome button="Download marked photo" />
+  </div>
+</div>
+<script>
+  import { baseName, makeCanvas } from '../lib/image';
+  import { createMarks, dot } from '../lib/marks';
+  import { $, createTool, toBlob, value } from '../lib/tool';
+
+  const colours = ['#c62828', '#1551d4', '#08704f', '#7b1fa2'];
+  const names = ['', '', '', ''];
+  let kinds: number[] = [];
+  const numbers = () => { const n = [0, 0, 0, 0]; return kinds.map((k) => String(++n[k])); };
+  const marks = createMarks($<HTMLCanvasElement>('ct-view'), {
+    changed: () => tool.changed(500),
+    added: () => { kinds.push(Number(value('ct-kind'))); },
+    removed: (i) => { kinds.splice(i, 1); },
+    paint(ctx, points) { const n = numbers(); points.forEach((p, i) => dot(ctx, p, 13, colours[kinds[i]], n[i])); },
+  });
+  const tool = createTool({
+    maxEdge: 4000,
+    opened({ canvas }) { kinds = []; marks.open(canvas); },
+    async make({ file, canvas }) {
+      if (!kinds.length) return 'Tap the first thing you want to count.';
+      const { canvas: out, ctx } = makeCanvas(canvas.width, canvas.height), n = numbers(), r = Math.max(out.width, out.height) / 92;
+      ctx.drawImage(canvas, 0, 0);
+      marks.points().forEach((p, i) => dot(ctx, p, r, colours[kinds[i]], n[i]));
+      const each = colours.map((_, k) => ({ k, n: kinds.filter((v) => v === k).length })).filter((e) => e.n);
+      return { file: new File([await toBlob(out)], `${baseName(file.name)}-counted.jpg`, { type: 'image/jpeg' }), verdict: `${kinds.length} counted`, detail: each.map((e) => `${names[e.k] || `Type ${e.k + 1}`}: ${e.n}`).join(', ') };
+    },
+  });
+  $('ct-kind').addEventListener('input', () => { $<HTMLInputElement>('ct-name').value = names[Number(value('ct-kind'))]; });
+  $('ct-name').addEventListener('input', () => { names[Number(value('ct-kind'))] = value('ct-name').trim(); tool.changed(500); });
+  $('ct-undo').addEventListener('click', () => marks.undo());
+</script>

@@ -1,0 +1,117 @@
+---
+const purposes = ['For flat rental', 'For job application', 'For hotel check-in', 'For account verification'];
+---
+<div class="form" id="stamper">
+  <div>
+    <div class="affix" id="s-zone">
+      <input type="file" id="s-file" accept="image/*,.heic,.heif" aria-label="Choose a photo of your ID" />
+      <div id="s-empty"><strong>Place ID here</strong><span>Tap to choose a photo, or drop a file</span></div>
+      <div id="s-filled" hidden><img id="s-preview" alt="Your ID with the stamp across it" /><span>Tap to change photo or stamp the other side.</span></div>
+    </div>
+  </div>
+  <div class="answers">
+    <div class="field">
+      <label for="s-purpose">What is this copy for?</label>
+      <input type="text" id="s-purpose" maxlength="50" value={purposes[0]} autocomplete="off" />
+      <div class="choices">{purposes.map((p) => <button type="button" data-purpose={p} aria-pressed={p === purposes[0] ? 'true' : 'false'}>{p}</button>)}</div>
+    </div>
+    <div class="pair">
+      <div class="field"><label for="s-to">Who is it for?</label><input type="text" id="s-to" maxlength="40" placeholder="Optional" autocomplete="off" /></div>
+      <div class="field"><label for="s-date">Date</label><input type="date" id="s-date" /></div>
+    </div>
+    <div class="pair">
+      <div class="field"><label for="s-strength">Darkness</label><input type="range" id="s-strength" min="20" max="80" value="42" /></div>
+      <div class="field"><label for="s-size">Text size</label><input type="range" id="s-size" min="3" max="10" step="0.5" value="5.5" /></div>
+    </div>
+    <p role="status" id="s-status">Your ID stays on this device.</p>
+    <div class="outcome" id="s-outcome" hidden>
+      <p>Check that your details are still readable and the stamp crosses your photo and ID number.</p>
+      <div class="actions">
+        <a class="button" id="s-download">Download stamped copy</a>
+        <button class="button quiet" type="button" id="s-share" hidden>Save or share</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+  import { baseName, loadImage, makeCanvas } from '../lib/image';
+  import { drawStamp, stampText } from '../lib/stamp';
+  import { onFiles, setupShare } from '../lib/ui';
+
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
+  const input = (id: string) => $<HTMLInputElement>(id);
+  const purpose = input('s-purpose');
+  const status = $('s-status');
+  const outcome = $('s-outcome');
+  const download = $<HTMLAnchorElement>('s-download');
+  const chips = [...document.querySelectorAll<HTMLButtonElement>('#stamper [data-purpose]')];
+
+  let source: { name: string; canvas: HTMLCanvasElement } | undefined;
+  let result: File | undefined;
+  let url = '';
+  let run = 0;
+  let timer = 0;
+
+  const now = new Date();
+  input('s-date').value = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((n) => String(n).padStart(2, '0')).join('-');
+  const say = (text: string, error = false) => { status.textContent = text; status.classList.toggle('error', error); };
+  const fontReady = document.fonts.load('700 20px "Atkinson Hyperlegible Next Variable"').catch(() => {});
+
+  async function stamp() {
+    if (!source) return;
+    const mine = ++run;
+    const { name, canvas: original } = source;
+    await fontReady;
+    const { canvas, ctx } = makeCanvas(original.width, original.height);
+    ctx.drawImage(original, 0, 0);
+    drawStamp(ctx, {
+      text: stampText(purpose.value, input('s-to').value, input('s-date').value),
+      strength: Number(input('s-strength').value),
+      size: Number(input('s-size').value),
+    });
+    const blob = await new Promise<Blob | null>((done) => canvas.toBlob(done, 'image/jpeg', 0.88));
+    if (mine !== run) return;
+    if (!blob) return say('The copy could not be made. Close some tabs and try again.', true);
+    URL.revokeObjectURL(url);
+    result = new File([blob], `${baseName(name)}-stamped.jpg`, { type: 'image/jpeg' });
+    url = URL.createObjectURL(result);
+    $<HTMLImageElement>('s-preview').src = url;
+    download.href = url;
+    download.download = result.name;
+    $('s-filled').hidden = false;
+    $('s-empty').hidden = true;
+    outcome.hidden = false;
+    say('Stamped copy ready.');
+  }
+
+  onFiles($('s-zone'), input('s-file'), async ([file]) => {
+    const mine = ++run;
+    source = result = undefined;
+    outcome.hidden = true;
+    $('s-filled').hidden = true;
+    $('s-empty').hidden = false;
+    say('Opening your photo…');
+    try {
+      const canvas = await loadImage(file, 2400);
+      if (mine !== run) return;
+      source = { name: file.name, canvas };
+      await stamp();
+    } catch (e) {
+      if (mine === run) say(e instanceof Error ? e.message : 'This photo could not be opened.', true);
+    }
+  });
+
+  function changed() {
+    chips.forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.purpose === purpose.value)));
+    if (!source) return;
+    ++run;
+    result = undefined;
+    // Keep the button's place but never hand over a copy that no longer matches the form.
+    download.removeAttribute('href');
+    clearTimeout(timer);
+    timer = window.setTimeout(stamp, 120);
+  }
+  chips.forEach((c) => c.addEventListener('click', () => { purpose.value = c.dataset.purpose!; changed(); }));
+  for (const id of ['s-purpose', 's-to', 's-date', 's-strength', 's-size']) input(id).addEventListener('input', changed);
+  setupShare($<HTMLButtonElement>('s-share'), () => result);
+</script>

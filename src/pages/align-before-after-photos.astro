@@ -1,0 +1,24 @@
+---
+import Tool from '../layouts/Tool.astro';
+import BeforeAfter from '../components/BeforeAfter.astro';
+const faq = [
+  { q: "Is it safe for patient photos?", a: "The photos stay on your device and are not uploaded. You still need the patient’s consent and must follow your clinic’s rules." },
+  { q: "Does it change the colours?", a: "No. Nothing is retouched." },
+  { q: "Why was part of my photo cut off?", a: "Only the area that both photos show is kept." },
+];
+---
+<Tool name="Before and after" title="Align Before and After Photos at the Same Size, Free | freeforyou.tools"
+  description="Line up before and after photos using two matching points, so the comparison is fair. Free, and nothing is uploaded."
+  heading="Line up before and after photos" intro="Match two spots in each photo, and both come out at the same size, angle and position." {faq}>
+  <BeforeAfter slot="tool" />
+  <h2>How to line them up</h2>
+  <ol>
+    <li>Add both photos.</li>
+    <li>Drag the two handles to the same two spots in each.</li>
+    <li>Check the labels and download.</li>
+  </ol>
+  <h2>What to use as the two spots</h2>
+  <p>Choose points that have not changed and are far apart. For faces use the pupils, for teeth the corners of two teeth that were not treated, and for buildings two window corners.</p>
+  <h2>What it cannot fix</h2>
+  <p>It turns, scales and moves the second photo. It cannot correct a different camera position, lens or lighting, so take both photos from the same place.</p>
+</Tool>

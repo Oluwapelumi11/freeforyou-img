@@ -1,0 +1,14 @@
+---
+import Base from '../../layouts/Base.astro';
+import { presets } from '../../data/presets';
+---
+<Base title="Photo Size Rules for Exams and Visas, With Free Resizers | freeforyou.tools" description="Pick your exam or visa and get a photo that meets its published size rules. Each one links to its official source.">
+  <header class="top">
+    <nav class="wrap bar" aria-label="Main"><a class="brand" href="/">freeforyou.tools images</a><a href="/#problems">All image tools</a></nav>
+    <div class="wrap intro"><h1>Where is your photo going?</h1><p>Pick the exam or application. We use the numbers from its official notice, and link to it so you can check.</p></div>
+  </header>
+  <main class="wrap">
+    <ul class="problems">{presets.map((p) => <li><a href={`/photo-rules/${p.slug}/`}><strong>{p.short}</strong><span>{p.items ? `${p.items[0].width} × ${p.items[0].height}, ${p.items[0].minKb ? `${p.items[0].minKb} to ${p.items[0].maxKb}` : `up to ${p.items[0].maxKb}`} KB` : 'Check your photo without changing it'}</span></a></li>)}</ul>
+    <div class="section prose"><h2>Yours is not listed?</h2><p>Use <a href="/resize-image-pixels-dpi/">exact dimensions and DPI</a> and copy the numbers from your form. We add an exam or visa only after finding its official rules.</p></div>
+  </main>
+</Base>

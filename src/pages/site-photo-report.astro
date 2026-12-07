@@ -1,0 +1,24 @@
+---
+import Tool from '../layouts/Tool.astro';
+import SiteReport from '../components/SiteReport.astro';
+const faq = [
+  { q: "How many photos can I add?", a: "Up to 100 in one report." },
+  { q: "Will I lose my work if I close the page?", a: "Yes. Nothing is saved or uploaded, so download the report before you close it." },
+  { q: "Can I correct a wrong camera date?", a: "No. The report shows what the photo recorded. Explain a wrong camera clock in the note." },
+];
+---
+<Tool name="Site photo report" title="Photo Report Maker: Site, Inspection and Claim PDFs Free | freeforyou.tools"
+  description="Put site photos into a PDF report with notes, dates and GPS read from each photo. For inspections, snagging and claims. Free."
+  heading="Make a photo report without fighting Word" intro="Add your photos, type a note under each, and get a neat PDF with dates and locations filled in." {faq}>
+  <SiteReport slot="tool" />
+  <h2>How to make the report</h2>
+  <ol>
+    <li>Add the original photos from your phone or camera.</li>
+    <li>Type a note for each one and set the order.</li>
+    <li>Choose how many go on a page, then download.</li>
+  </ol>
+  <h2>Where the dates come from</h2>
+  <p>Each date and location is read from the photo itself. Photos sent through WhatsApp and similar apps usually lose these, so copy the originals from the phone.</p>
+  <h2>Sharing a report outside your team</h2>
+  <p>GPS shows exactly where a photo was taken. Choose “Note and date” if the reader does not need that.</p>
+</Tool>

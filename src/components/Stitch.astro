@@ -1,0 +1,110 @@
+---
+import PhotoBox from './PhotoBox.astro';
+import Outcome from './Outcome.astro';
+---
+<div class="form">
+  <PhotoBox label="Place picture here" aria="Choose a picture"><canvas id="cs-view" role="img" aria-label="How the finished piece will look"></canvas></PhotoBox>
+  <div class="answers">
+    <div class="field"><label for="cs-craft">What are you making?</label><select id="cs-craft"><option value="stitch">Cross stitch</option><option value="5">Fuse beads, 5 mm</option><option value="2.6">Mini fuse beads, 2.6 mm</option></select></div>
+    <div class="pair">
+      <div class="field"><label for="cs-cols" id="cs-colslabel">Stitches across</label><input type="number" id="cs-cols" min="10" max="200" value="80" inputmode="numeric" /></div>
+      <div class="field"><label for="cs-colours">Most colours</label><input type="number" id="cs-colours" min="2" max="36" value="16" inputmode="numeric" /></div>
+    </div>
+    <div class="field" id="cs-clothbox"><label for="cs-cloth">Fabric count</label><select id="cs-cloth"><option>11</option><option selected>14</option><option>16</option><option>18</option></select></div>
+    <Outcome button="Download pattern" />
+  </div>
+</div>
+<script>
+  import { baseName, makeCanvas, resize } from '../lib/image';
+  import { placeImage, textBlock } from '../lib/pagetext';
+  import { reduce } from '../lib/palette';
+  import { makePdf, mmToPt, type PdfPage } from '../lib/pdf';
+  import { $, createTool, number, toBytes, value } from '../lib/tool';
+
+  const SIGNS = 'XO+/#%=&$@ABCDEFGHJKLMNPRSTUVWYZ2345679?', ACROSS = 50, DOWN = 65, CELL = 28; // CELL pixels print as 3.5 mm
+  const tool = createTool({
+    maxEdge: 2000,
+    async make({ file, canvas }, check) {
+      const cols = number('cs-cols'), most = number('cs-colours'), beads = value('cs-craft') !== 'stitch', thing = beads ? 'beads' : 'stitches';
+      if (!(Number.isInteger(cols) && cols >= 10 && cols <= 200)) return `Enter 10 to 200 ${thing} across.`;
+      if (!(Number.isInteger(most) && most >= 2 && most <= 36)) return 'Enter 2 to 36 colours.';
+      const rows = Math.max(1, Math.round((cols * canvas.height) / canvas.width));
+      if (rows > 300) return `That would be ${rows} rows. Crop the picture, or use fewer ${thing} across.`;
+      const tiny = makeCanvas(cols, rows);
+      tiny.ctx.drawImage(resize(canvas, { width: cols, height: rows }), 0, 0, cols, rows);
+      const { palette, cells, used } = reduce(tiny.ctx.getImageData(0, 0, cols, rows).data, most);
+      const css = palette.map((c) => `rgb(${c.join(',')})`), hex = palette.map((c) => `#${c.map((v) => v.toString(16).padStart(2, '0')).join('')}`);
+      const z = Math.max(2, Math.floor(1000 / Math.max(cols, rows))), view = $<HTMLCanvasElement>('cs-view'), v = view.getContext('2d')!;
+      view.width = cols * z; view.height = rows * z;
+      cells.forEach((k, i) => { v.fillStyle = css[k]; v.fillRect((i % cols) * z, Math.floor(i / cols) * z, z, z); });
+      const unit = beads ? Number(value('cs-craft')) : 25.4 / number('cs-cloth');
+      const size = `${((cols * unit) / 10).toFixed(1)} × ${((rows * unit) / 10).toFixed(1)} cm`;
+      const W = 210, H = 297, M = 15, sheet = (): PdfPage => ({ width: mmToPt(W), height: mmToPt(H), images: [] });
+
+      const key = sheet();
+      key.images.push((await textBlock([{ text: `${cols} × ${rows} ${thing}, ${size}`, pt: 18, bold: true }, { text: beads ? `${cells.length} beads in all.` : `${number('cs-cloth')}-count fabric. Cut it at least 8 cm wider and taller for framing.`, pt: 10 }], M, 14, W - M * 2)).image);
+      key.images.push(placeImage({ bytes: await toBytes(view, 0.92), width: view.width, height: view.height }, M, 34, W - M * 2, 105));
+      const list = makeCanvas(1440, 12 * 80 + 40), L = list.ctx;
+      L.fillStyle = '#fff';
+      L.fillRect(0, 0, 1440, list.canvas.height);
+      L.textBaseline = 'middle';
+      palette.forEach((_, k) => {
+        const x = Math.floor(k / 12) * 480, y = (k % 12) * 80 + 10;
+        L.fillStyle = css[k];
+        L.fillRect(x + 4, y, 60, 60);
+        L.strokeStyle = '#15192a';
+        L.lineWidth = 2;
+        L.strokeRect(x + 4, y, 60, 60);
+        L.fillStyle = '#15192a';
+        L.font = '700 40px Arial, sans-serif';
+        L.fillText(SIGNS[k], x + 80, y + 32);
+        L.font = '28px Arial, sans-serif';
+        L.fillText(`${hex[k]}  × ${used[k]}`, x + 130, y + 32);
+      });
+      key.images.push(placeImage({ bytes: await toBytes(list.canvas, 0.92), width: 1440, height: list.canvas.height }, M, 150, W - M * 2, 130));
+      const pages = [key];
+
+      for (let top = 0; top < rows; top += DOWN) for (let left = 0; left < cols; left += ACROSS) {
+        check();
+        const w = Math.min(ACROSS, cols - left), h = Math.min(DOWN, rows - top), page = makeCanvas((w + 1) * CELL + 8, (h + 1) * CELL + 8), c = page.ctx;
+        c.fillStyle = '#fff';
+        c.fillRect(0, 0, page.canvas.width, page.canvas.height);
+        c.translate(CELL, CELL);
+        c.textAlign = 'center';
+        c.textBaseline = 'middle';
+        c.font = `700 ${CELL * 0.68}px Arial, sans-serif`;
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+          const k = cells[(top + y) * cols + left + x], [r, g, b] = palette[k];
+          c.fillStyle = css[k];
+          c.fillRect(x * CELL, y * CELL, CELL, CELL);
+          c.fillStyle = r * 0.299 + g * 0.587 + b * 0.114 > 140 ? '#000' : '#fff';
+          c.fillText(SIGNS[k], (x + 0.5) * CELL, (y + 0.55) * CELL);
+        }
+        c.strokeStyle = '#15192a';
+        c.fillStyle = '#15192a';
+        c.font = `${CELL * 0.55}px Arial, sans-serif`;
+        const rule = (i: number, from: number, length: number, down: boolean) => {
+          const bold = (from + i) % 10 === 0;
+          c.lineWidth = bold ? 4 : 1;
+          c.beginPath();
+          if (down) { c.moveTo(i * CELL, 0); c.lineTo(i * CELL, length * CELL); } else { c.moveTo(0, i * CELL); c.lineTo(length * CELL, i * CELL); }
+          c.stroke();
+          if (bold && from + i) c.fillText(String(from + i), down ? Math.max(i * CELL, 6) : -CELL / 2, down ? -CELL / 2 : Math.max(i * CELL, 6));
+        };
+        for (let x = 0; x <= w; x++) rule(x, left, h, true);
+        for (let y = 0; y <= h; y++) rule(y, top, w, false);
+        const out = sheet(), mm = 3.5 / CELL;
+        out.images.push((await textBlock([{ text: `Columns ${left + 1} to ${left + w}, rows ${top + 1} to ${top + h}`, pt: 11, bold: true }], M, 12, W - M * 2)).image);
+        out.images.push(placeImage({ bytes: await toBytes(page.canvas, 0.9), width: page.canvas.width, height: page.canvas.height }, M, 22, page.canvas.width * mm, page.canvas.height * mm));
+        pages.push(out);
+      }
+      return { file: new File([makePdf(pages) as BlobPart], `${baseName(file.name)}-pattern.pdf`, { type: 'application/pdf' }), verdict: `${cols} × ${rows}, ${palette.length} colours, ${size}`, detail: `${pages.length} pages: a colour key, then the chart. Match each colour to ${beads ? 'your beads' : 'your thread'} by eye, in daylight.` };
+    },
+  });
+  for (const id of ['cs-craft', 'cs-cols', 'cs-colours', 'cs-cloth']) $(id).addEventListener('input', () => {
+    const beads = value('cs-craft') !== 'stitch';
+    $('cs-clothbox').hidden = beads;
+    $('cs-colslabel').textContent = beads ? 'Beads across' : 'Stitches across';
+    tool.changed(500);
+  });
+</script>

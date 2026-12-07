@@ -1,0 +1,30 @@
+---
+import Batch from './Batch.astro';
+---
+<Batch label="Place PNG artwork here" hint="With a transparent background" aria="Choose transparent PNG files" accept="image/png,image/webp" alt="The first finished design">
+  <div class="field"><label for="dt-level">Faded pixels</label><select id="dt-level"><option value="128">Balance: keep the darker half</option><option value="40">Keep more, for thin lines and shadows</option><option value="210">Keep less, for the cleanest edge</option></select></div>
+</Batch>
+<script>
+  import { createBatch } from '../lib/batch';
+  import { baseName, decode, loadImage } from '../lib/image';
+  import { $, number, toBlob } from '../lib/outcome';
+  import { readPngDpi, setPngDpi } from '../lib/png';
+  import { hardenEdges } from '../lib/white';
+
+  const batch = createBatch({
+    zipName: 'dtf-ready.zip',
+    async convert(file) {
+      const canvas = await loadImage(file, Infinity, true), ctx = canvas.getContext('2d')!;
+      if ((await decode(file)).naturalWidth !== canvas.width) throw new Error('Too large for a browser. The limit is 16 megapixels');
+      const image = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const { mixed, clear } = hardenEdges(image, number('dt-level'));
+      if (!clear && !mixed) throw new Error('No transparent background');
+      ctx.putImageData(image, 0, 0);
+      const dpi = readPngDpi(new Uint8Array(await file.arrayBuffer())); // keeps the print size the same
+      const made = new Uint8Array(await (await toBlob(canvas, 'image/png')).arrayBuffer());
+      const png = dpi ? setPngDpi(made, dpi) : made;
+      return { blob: new Blob([png as BlobPart], { type: 'image/png' }), name: `${baseName(file.name)}-dtf.png`, note: mixed ? `${mixed.toLocaleString('en')} faded pixels fixed` : 'Already clean' };
+    },
+  });
+  $('dt-level').addEventListener('input', () => batch.changed(0));
+</script>

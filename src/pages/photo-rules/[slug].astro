@@ -1,0 +1,21 @@
+---
+import Tool from '../../layouts/Tool.astro';
+import PresetFixer from '../../components/PresetFixer.astro';
+import PhotoChecker from '../../components/PhotoChecker.astro';
+import { presets, type Preset } from '../../data/presets';
+export const getStaticPaths = () => presets.map((preset) => ({ params: { slug: preset.slug }, props: { preset } }));
+const { preset: p } = Astro.props as { preset: Preset };
+const faq = [
+  ...(p.items ?? []).map((i) => ({ q: `What size is the ${p.name} ${i.name.toLowerCase()}?`, a: `${i.rule}.${i.ours ? ` ${i.ours}` : ''}` })),
+  ...(p.check ? [{ q: `What size should a ${p.name} photo be?`, a: `At least ${p.check.minWidth} × ${p.check.minHeight} pixels, and between ${p.check.minKb} KB and ${p.check.maxKb / 1000} MB.` }] : []),
+  { q: 'Where do these rules come from?', a: `${p.sourceName} (${p.edition}). Rules change, so check the official page before you submit.` },
+];
+---
+<Tool name={`${p.name} photo tool`} title={`${p.title} | freeforyou.tools`} description={p.description} heading={p.heading}
+  intro={p.check ? 'See whether the file meets the size rules. Your photo is checked on your device and never changed.' : 'Position your picture and download a file that meets the published size rules.'} {faq}>
+  {p.items ? <PresetFixer slot="tool" items={p.items} short={p.short} /> : <PhotoChecker slot="tool" rule={p.check!} />}
+  <h2>Before you submit</h2>
+  <ul>{p.notes.map((n) => <li>{n}</li>)}</ul>
+  {p.items?.some((i) => i.name === 'Signature') && <p>For the signature, <a href="/clean-signature-photo/">clean and trim the photo</a> first, then bring it here.</p>}
+  <p>Official source: <a href={p.source} rel="noopener">{p.sourceName}</a>, {p.edition}. This site is not connected to the organisation that sets these rules.</p>
+</Tool>

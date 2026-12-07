@@ -1,0 +1,20 @@
+---
+import Tool from '../layouts/Tool.astro';
+import HeicConverter from '../components/HeicConverter.astro';
+const faq = [
+  { q: 'How many photos can I convert at once?', a: 'There is no set limit. They are converted one at a time, so a few hundred can take several minutes. Keep the page open, and split very large batches if your device is low on memory.' },
+  { q: 'Are dates kept?', a: 'In a ZIP, each JPG gets the date the photo was taken as its file date. Camera details and location inside the photo are not copied across.' },
+  { q: 'How do I stop my iPhone saving HEIC?', a: 'Open Settings, then Camera, then Formats, and choose Most Compatible. New photos will be JPGs and take more space.' },
+];
+---
+<Tool name="HEIC to JPG converter" title="HEIC to JPG: Convert Hundreds of iPhone Photos Free | freeforyou.tools"
+  description="Convert one or hundreds of iPhone HEIC photos to JPG on your own computer. No upload, no daily limit, no sign-up."
+  heading="Open iPhone photos anywhere" intro="Convert HEIC to JPG, one photo or hundreds, without waiting for an upload." {faq}>
+  <HeicConverter slot="tool" />
+  <h2>How to convert iPhone photos</h2>
+  <ol>
+    <li>Choose your HEIC files, or drag in a selection.</li>
+    <li>Wait while they convert on your device.</li>
+    <li>Download one JPG, or a ZIP of all of them.</li>
+  </ol>
+</Tool>

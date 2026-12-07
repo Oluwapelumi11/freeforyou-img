@@ -1,0 +1,56 @@
+---
+import PhotoBox from './PhotoBox.astro';
+import Outcome from './Outcome.astro';
+---
+<div class="form">
+  <PhotoBox label="Place artwork here" aria="Choose a drawing or photo"><canvas id="tt-view" role="img" aria-label="The stencil lines"></canvas></PhotoBox>
+  <div class="answers">
+    <div class="pair">
+      <div class="field"><label for="tt-side">Size it by</label><select id="tt-side"><option value="w">Width</option><option value="h">Height</option></select></div>
+      <div class="field"><label for="tt-cm">Real size, cm</label><input type="number" id="tt-cm" min="1" max="28" step="any" value="10" inputmode="decimal" /></div>
+    </div>
+    <div class="pair">
+      <div class="field"><label for="tt-thick">Line weight</label><input type="range" id="tt-thick" min="1" max="5" step="0.5" value="2" /></div>
+      <div class="field"><label for="tt-detail">Detail</label><input type="range" id="tt-detail" min="0" max="100" value="60" /></div>
+    </div>
+    <div class="pair">
+      <div class="field"><label for="tt-mirror">Direction</label><select id="tt-mirror"><option value="">Normal</option><option value="1">Mirrored</option></select></div>
+      <div class="field"><label for="tt-paper">Paper</label><select id="tt-paper"><option value="210,297">A4</option><option value="215.9,279.4">US Letter</option></select></div>
+    </div>
+    <Outcome button="Download PDF" />
+  </div>
+</div>
+<script>
+  import { paintDots, toGrey } from '../lib/dots';
+  import { baseName, makeCanvas, resize } from '../lib/image';
+  import { findLines } from '../lib/lines';
+  import { placeImage } from '../lib/pagetext';
+  import { makePdf, mmToPt } from '../lib/pdf';
+  import { $, createTool, number, toBytes, value } from '../lib/tool';
+
+  const tool = createTool({
+    maxEdge: 3000,
+    async make({ file, canvas }) {
+      const cm = number('tt-cm');
+      if (!(cm >= 1 && cm <= 28)) return 'Enter a size from 1 to 28 cm.';
+      const shape = canvas.width / canvas.height, w = value('tt-side') === 'w' ? cm * 10 : cm * 10 * shape, h = w / shape;
+      const [pw, ph] = value('tt-paper').split(',').map(Number), [W, H] = w > h ? [ph, pw] : [pw, ph];
+      if (w > W - 10 || h > H - 10) return `At that size it is ${(w / 10).toFixed(1)} × ${(h / 10).toFixed(1)} cm, which does not fit on one page. Choose a smaller size, or use the poster tool to split it.`;
+      const s = 1500 / Math.max(canvas.width, canvas.height), width = Math.max(1, Math.round(canvas.width * s)), height = Math.max(1, Math.round(canvas.height * s));
+      const small = makeCanvas(width, height);
+      if (value('tt-mirror')) { small.ctx.translate(width, 0); small.ctx.scale(-1, 1); }
+      small.ctx.drawImage(s < 1 ? resize(canvas, { width, height }) : canvas, 0, 0, width, height);
+      const lines = findLines(toGrey(small.ctx.getImageData(0, 0, width, height), { brightness: 0, contrast: 0, invert: false }), width, height, number('tt-thick'), number('tt-detail'));
+      small.ctx.putImageData(paintDots(lines, width, height), 0, 0);
+      small.ctx.setTransform(1, 0, 0, 1, 0, 0);
+      const out = makeCanvas(width * 2, height * 2); // softer edges when printed
+      out.ctx.drawImage(small.canvas, 0, 0, width * 2, height * 2);
+      const v = $<HTMLCanvasElement>('tt-view');
+      v.width = width; v.height = height;
+      v.getContext('2d')!.drawImage(small.canvas, 0, 0);
+      const pdf = makePdf([{ width: mmToPt(W), height: mmToPt(H), images: [placeImage({ bytes: await toBytes(out.canvas, 0.9), width: width * 2, height: height * 2 }, (W - w) / 2, (H - h) / 2, w, h)] }]);
+      return { file: new File([pdf as BlobPart], `${baseName(file.name)}-stencil.pdf`, { type: 'application/pdf' }), verdict: `${(w / 10).toFixed(1)} × ${(h / 10).toFixed(1)} cm stencil`, detail: 'Print at 100%, not “fit to page”. Clean up the lines by hand before you transfer it.' };
+    },
+  });
+  for (const id of ['tt-side', 'tt-cm', 'tt-thick', 'tt-detail', 'tt-mirror', 'tt-paper']) $(id).addEventListener('input', () => tool.changed(400));
+</script>

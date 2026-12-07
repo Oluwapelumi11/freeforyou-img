@@ -1,0 +1,24 @@
+---
+import Tool from '../layouts/Tool.astro';
+import ColourCheck from '../components/ColourCheck.astro';
+const faq = [
+  { q: "Which type should I check first?", a: "Deuteranopia. Red-green types are by far the most common." },
+  { q: "Is this exactly what people see?", a: "No. It is an estimate, and people differ. If two colours look alike here, treat them as a problem." },
+  { q: "Can this test my eyes?", a: "No. See an optician for that." },
+];
+---
+<Tool name="Colour-blind check" title="Color Blind Simulator for Charts, Maps and Figures | freeforyou.tools"
+  description="See your chart, map or design as a color-blind reader does, and in black and white print. Free, nothing is uploaded."
+  heading="See your chart the way a colour-blind reader does" intro="About 1 in 12 men and 1 in 200 women of Northern European descent have red-green colour blindness." {faq}>
+  <ColourCheck slot="tool" />
+  <h2>How to check a figure</h2>
+  <ol>
+    <li>Add your chart, map or design.</li>
+    <li>Look at it with each type of colour vision.</li>
+    <li>Change any colours that can no longer be told apart.</li>
+  </ol>
+  <h2>What usually fixes it</h2>
+  <p>Put labels directly on the lines instead of in a key. Use different line styles or markers. Swap red and green for blue and orange, and make one colour clearly lighter than the other.</p>
+  <h2>How it works</h2>
+  <p>It uses the model published by Machado, Oliveira and Fernandes in 2009, at full strength.</p>
+</Tool>

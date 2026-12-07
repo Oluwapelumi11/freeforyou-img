@@ -1,0 +1,22 @@
+---
+import Tool from '../layouts/Tool.astro';
+import Stitcher from '../components/Stitcher.astro';
+const faq = [
+  { q: "Can I use this as evidence?", a: "Keep the original screenshots and the chat itself. A joined image is easier to read, but it is an edited copy and may be questioned." },
+  { q: "How many can I join?", a: "Up to 30. Very long results are made smaller so phones can still open them." },
+  { q: "Are my messages uploaded?", a: "No. The joining happens in your browser." },
+];
+---
+<Tool name="Join screenshots" title="Join Screenshots Into One Long Image Free | freeforyou.tools"
+  description="Combine chat screenshots into one long image. Repeated messages and app bars are removed automatically. Nothing is uploaded."
+  heading="Join screenshots into one long image" intro="Finds where each screenshot overlaps the next, and removes the repeated part." {faq}>
+  <Stitcher slot="tool" />
+  <h2>How to join a long chat</h2>
+  <ol>
+    <li>Take screenshots while scrolling, repeating a few messages each time.</li>
+    <li>Choose them all and check the order.</li>
+    <li>Read through the joins, then download.</li>
+  </ol>
+  <h2>If a join is wrong</h2>
+  <p>Moving backgrounds, animated stickers and videos change between screenshots, so the overlap may not be found. Choose “just stack” to keep every screenshot whole.</p>
+</Tool>

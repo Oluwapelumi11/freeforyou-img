@@ -1,0 +1,75 @@
+---
+import PhotoBox from './PhotoBox.astro';
+import Outcome from './Outcome.astro';
+interface Props { film?: boolean }
+const { film = false } = Astro.props;
+---
+<div class="form" id="lz-form" data-film={film ? '1' : ''}>
+  <PhotoBox label="Place photo here" aria="Choose a photo"><canvas id="lz-view" role="img" aria-label="The whole result, made smaller"></canvas></PhotoBox>
+  <div class="answers">
+    <div class="pair">
+      <div class="field"><label for="lz-width">{film ? 'Print width, mm' : 'Engraved width, mm'}</label><input type="number" id="lz-width" min="5" max="1000" step="any" value={film ? 200 : 100} inputmode="decimal" /></div>
+      {film
+        ? <div class="field"><label for="lz-dpi">Printer DPI</label><select id="lz-dpi"><option>300</option><option selected>600</option><option>720</option><option>1200</option></select></div>
+        : <div class="field"><label for="lz-gap">Line interval, mm</label><input type="number" id="lz-gap" min="0.03" max="1" step="any" value="0.1" inputmode="decimal" /></div>}
+    </div>
+    {film
+      ? <div class="pair">
+          <div class="field"><label for="lz-lpi">Lines per inch</label><input type="number" id="lz-lpi" min="10" max="150" value="45" inputmode="numeric" /></div>
+          <div class="field"><label for="lz-angle">Angle, degrees</label><input type="number" id="lz-angle" min="0" max="90" step="any" value="22.5" inputmode="decimal" /></div>
+        </div>
+      : <div class="field"><label for="lz-method">Dots</label><select id="lz-method"><option value="jarvis">Jarvis, smooth shading</option><option value="floyd">Floyd-Steinberg, finer dots</option></select></div>}
+    <div class="pair">
+      <div class="field"><label for="lz-bright">Brightness</label><input type="range" id="lz-bright" min="-60" max="60" value="0" /></div>
+      <div class="field"><label for="lz-contrast">Contrast</label><input type="range" id="lz-contrast" min="-50" max="70" value="15" /></div>
+    </div>
+    <div class="pair">
+      <div class="field"><label for="lz-invert">Tones</label><select id="lz-invert"><option value="">Normal</option><option value="1">{film ? 'Inverted, for dark fabric' : 'Inverted, for slate or glass'}</option></select></div>
+      <div class="field"><label for="lz-mirror">Direction</label><select id="lz-mirror"><option value="">Normal</option><option value="1">Mirrored</option></select></div>
+    </div>
+    <Outcome button="Download PNG" preview="A close-up of the dots at full size" />
+  </div>
+</div>
+<script>
+  import { dither, halftone, paintDots, toGrey } from '../lib/dots';
+  import { baseName, makeCanvas, resize } from '../lib/image';
+  import { PIXEL_LIMIT, saveAs } from '../lib/save';
+  import { $, createTool, number, toBlob, value } from '../lib/tool';
+
+  const film = !!$('lz-form').dataset.film;
+  const tool = createTool({
+    maxEdge: 4000,
+    async make({ file, canvas }) {
+      const mm = number('lz-width');
+      if (!(mm >= 5 && mm <= 1000)) return 'Enter a width from 5 to 1000 mm.';
+      const gap = film ? 25.4 / number('lz-dpi') : number('lz-gap');
+      if (!(gap >= 0.02 && gap <= 1)) return 'Enter a line interval from 0.03 to 1 mm.';
+      const width = Math.round(mm / gap), height = Math.max(1, Math.round((width * canvas.height) / canvas.width));
+      if (width * height > PIXEL_LIMIT) return `This would be ${width} × ${height} dots, more than a browser can handle. Choose a smaller width or ${film ? 'a lower DPI' : 'a wider interval'}.`;
+      const dpi = 25.4 / gap, lpi = film ? number('lz-lpi') : 0, angle = film ? number('lz-angle') : 0;
+      if (film && !(lpi >= 10 && lpi <= 150)) return 'Enter 10 to 150 lines per inch.';
+      if (film && !(angle >= 0 && angle <= 90)) return 'Enter an angle from 0 to 90 degrees.';
+      const out = makeCanvas(width, height);
+      if (value('lz-mirror')) { out.ctx.translate(width, 0); out.ctx.scale(-1, 1); }
+      out.ctx.drawImage(width < canvas.width ? resize(canvas, { width, height }) : canvas, 0, 0, width, height);
+      const grey = toGrey(out.ctx.getImageData(0, 0, width, height), { brightness: number('lz-bright'), contrast: number('lz-contrast'), invert: !!value('lz-invert') });
+      const dots = film ? halftone(grey, width, height, dpi / lpi, angle) : dither(grey, width, height, value('lz-method'));
+      out.ctx.putImageData(paintDots(dots, width, height), 0, 0);
+      const s = Math.min(1, 900 / Math.max(width, height)), v = $<HTMLCanvasElement>('lz-view'), small = resize(out.canvas, { width: Math.max(1, Math.round(width * s)), height: Math.max(1, Math.round(height * s)) });
+      v.width = small.width; v.height = small.height;
+      v.getContext('2d')!.drawImage(small, 0, 0);
+      const cw = Math.min(width, 160), ch = Math.min(height, 110), close = makeCanvas(cw * 4, ch * 4);
+      close.ctx.imageSmoothingEnabled = false;
+      close.ctx.drawImage(out.canvas, (width - cw) / 2, (height - ch) / 2, cw, ch, 0, 0, cw * 4, ch * 4);
+      const made = await saveAs(out.canvas, `${baseName(file.name)}-${film ? 'halftone' : 'engrave'}`, 'png', dpi);
+      const size = `${mm} × ${((mm * height) / width).toFixed(0)} mm`;
+      return {
+        ...made, preview: await toBlob(close.canvas, 'image/png'), verdict: `${size}, ${width} × ${height} dots`,
+        detail: film
+          ? `Print at 100%. ${dpi / lpi < 8 ? `Only ${(dpi / lpi).toFixed(1)} printer dots make up each halftone dot, so shades will look stepped. Use a higher DPI or fewer lines.` : `A mesh of about ${Math.round((lpi * 4.5) / 5) * 5} threads per inch or finer is the usual starting point.`}`
+          : `Import it at this exact size and ${gap} mm interval. In LightBurn choose Pass-Through, so the dots are not processed again.`,
+      };
+    },
+  });
+  for (const id of ['lz-width', 'lz-dpi', 'lz-gap', 'lz-lpi', 'lz-angle', 'lz-method', 'lz-bright', 'lz-contrast', 'lz-invert', 'lz-mirror']) document.getElementById(id)?.addEventListener('input', () => tool.changed(400));
+</script>

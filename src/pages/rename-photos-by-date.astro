@@ -1,0 +1,22 @@
+---
+import Tool from '../layouts/Tool.astro';
+import Renamer from '../components/Renamer.astro';
+const faq = [
+  { q: "What if two photos were taken in the same minute?", a: "The second one gets -2 at the end, and so on." },
+  { q: "What if a photo has no date?", a: "It keeps its original name after your job number." },
+  { q: "Why a ZIP?", a: "Websites cannot rename files on your computer directly. The ZIP holds renamed copies." },
+];
+---
+<Tool name="Photo renamer" title="Rename Photos by Date Taken, in Bulk Free | freeforyou.tools"
+  description="Turn IMG_4821 into JOB12_2026-03-04_1020 for a whole folder, using the date inside each photo. Free, nothing uploaded."
+  heading="Rename photos by the date they were taken" intro="Turns IMG_4821.jpg into something you can find again, for the whole folder." {faq}>
+  <Renamer slot="tool" />
+  <h2>How to rename a folder</h2>
+  <ol>
+    <li>Add the photos.</li>
+    <li>Type a job number or client name.</li>
+    <li>Download the renamed copies in one ZIP.</li>
+  </ol>
+  <h2>The photos are not touched</h2>
+  <p>Every file is copied exactly, with the same quality, date and location. Your originals keep their old names until you delete them.</p>
+</Tool>

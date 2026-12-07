@@ -1,0 +1,22 @@
+---
+import Tool from '../layouts/Tool.astro';
+import IdPage from '../components/IdPage.astro';
+const faq = [
+  { q: "Does it work for driving licences and residence permits?", a: "Yes, for any card the size of a bank card. A passport page is a different shape and would look stretched." },
+  { q: "What if only one side is needed?", a: "Add one side and download. The page still works." },
+  { q: "Should I write on the copy?", a: "Yes, if the office allows it. A note saying what the copy is for makes it harder to reuse." },
+];
+---
+<Tool name="ID card front and back on one page" title="ID Card Front and Back on One Page (PDF) Free | freeforyou.tools"
+  description="Put both sides of an ID card on one A4 page at actual size, like a photocopy. Free, and your ID is never uploaded."
+  heading="Both sides of your ID on one page" intro="Makes the photocopy offices ask for, straight from two phone photos." {faq}>
+  <IdPage slot="tool" />
+  <h2>How to make the copy</h2>
+  <ol>
+    <li>Photograph the front and back on a plain surface.</li>
+    <li>Drag the corners of each photo to the corners of the card.</li>
+    <li>Add a note such as who the copy is for, then download the PDF.</li>
+  </ol>
+  <h2>It prints at the real size</h2>
+  <p>Standard ID and bank cards are 85.6 × 54 mm. The page is laid out so the card prints at that size, as long as the printer is set to 100%.</p>
+</Tool>

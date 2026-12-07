@@ -1,0 +1,26 @@
+---
+import Batch from './Batch.astro';
+---
+<Batch label="Place product photos here" hint="Taken on white or light grey" aria="Choose product photos">
+  <div class="field"><label for="pw-level">How much to treat as background</label><input type="range" id="pw-level" min="5" max="85" value="30" /></div>
+  <p class="hint">Move right if grey is left behind. Move left if it eats into the product.</p>
+</Batch>
+<script>
+  import { createBatch } from '../lib/batch';
+  import { baseName, loadImage } from '../lib/image';
+  import { $, number, toBlob } from '../lib/outcome';
+  import { whiten } from '../lib/white';
+
+  const batch = createBatch({
+    zipName: 'white-background.zip',
+    async convert(file) {
+      const canvas = await loadImage(file, 3000), ctx = canvas.getContext('2d')!;
+      const image = ctx.getImageData(0, 0, canvas.width, canvas.height);
+      const { edge } = whiten(image, 255 - number('pw-level'));
+      if (edge < 0.2) throw new Error('Background is too dark or coloured');
+      ctx.putImageData(image, 0, 0);
+      return { blob: await toBlob(canvas, 'image/jpeg', 0.95), name: `${baseName(file.name)}-white.jpg`, note: edge > 0.98 ? 'Done' : `${Math.round(edge * 100)}% of the edge is white. Check it` };
+    },
+  });
+  $('pw-level').addEventListener('input', () => batch.changed(400));
+</script>

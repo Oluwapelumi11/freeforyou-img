@@ -1,0 +1,22 @@
+---
+import Tool from '../layouts/Tool.astro';
+import Litho from '../components/Litho.astro';
+const faq = [
+  { q: "Why print it standing up?", a: "The printer is more precise sideways than in layer height, so shades come out smoother." },
+  { q: "Can it make curved ones?", a: "Not yet. This makes flat panels." },
+  { q: "Why is the file so big?", a: "Every shade is real geometry. Normal detail is enough for a 0.4 mm nozzle." },
+];
+---
+<Tool name="Lithophane maker" title="Photo to Lithophane STL Free, Ready for 3D Printing | freeforyou.tools"
+  description="Turn a photo into a flat lithophane STL for your 3D printer. Set the size and thickness in mm. Free, nothing is uploaded."
+  heading="Turn a photo into a lithophane" intro="Makes an STL that shows your photo when light shines through it." {faq}>
+  <Litho slot="tool" />
+  <h2>How to print one</h2>
+  <ol>
+    <li>Choose a photo with good contrast.</li>
+    <li>Set the width and thickness, then download the STL.</li>
+    <li>Print it standing up, in white, at 100% infill.</li>
+  </ol>
+  <h2>Settings that usually work</h2>
+  <p>A 0.8 mm thinnest part and 3 mm thickest suits most white PLA. Print slowly, with layers of 0.12 to 0.2 mm. If dark areas let too much light through, make the thickest part thicker.</p>
+</Tool>

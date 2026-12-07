@@ -1,0 +1,48 @@
+---
+import Base from '../layouts/Base.astro';
+import { groups } from '../data/tools';
+import Compressor from '../components/Compressor.astro';
+const description = 'Fix photos that upload forms reject, and stamp ID copies before you send them. Free, no sign-up, and your pictures stay on your device.';
+const schema = { '@context': 'https://schema.org', '@type': 'WebSite', name: 'freeforyou.tools images', url: 'https://img.freeforyou.tools/', description };
+---
+<Base title="Fix Rejected Photos Free, Without Uploading | freeforyou.tools" {description} {schema}>
+  <header class="top">
+    <nav class="wrap bar" aria-label="Main"><a class="brand" href="/">freeforyou.tools images</a><a href="https://pdf.freeforyou.tools">PDF tools</a></nav>
+    <div class="wrap intro">
+      <h1>The form rejected your photo. Fix it here.</h1>
+      <p>Choose the photo and the limit. You get a file the right size, without sending the photo to us or anyone else.</p>
+    </div>
+  </header>
+  <main>
+    <div class="stage"><div class="wrap"><Compressor /></div></div>
+    <section class="wrap section" id="problems">
+      <h2>What did they ask for?</h2>
+      <div class="field find"><label for="find">Search by problem, job or file type</label><input type="text" id="find" autocomplete="off" /></div>
+      <p role="status" id="find-none"></p>
+      {groups.map((g) => <div class="set"><h3 class="group">{g.name}</h3><ul class="problems">{g.tools.map((p) => <li data-words={`${g.name} ${p.says} ${p.fix} ${p.href} ${p.words ?? ''}`.toLowerCase()}><a href={p.href}><q>{p.says}</q><span>{p.fix}</span></a></li>)}</ul></div>)}
+    </section>
+    <section class="wrap section"><div class="prose">
+      <h2>Your pictures never reach us</h2>
+      <p>The work happens inside your browser. To check, compress one photo, turn off your internet connection, then compress another. It still works.</p>
+      <p>It is free, with no account and no watermark added to your compressed photos.</p>
+    </div></section>
+  </main>
+</Base>
+<script>
+  const find = document.getElementById('find') as HTMLInputElement;
+  find.addEventListener('input', () => {
+    const words = find.value.toLowerCase().split(/\s+/).filter(Boolean);
+    let any = false;
+    for (const set of document.querySelectorAll<HTMLElement>('.set')) {
+      let some = false;
+      for (const li of set.querySelectorAll<HTMLElement>('li')) {
+        const hit = words.every((w) => li.dataset.words!.includes(w));
+        li.hidden = !hit;
+        some ||= hit;
+      }
+      set.hidden = !some;
+      any ||= some;
+    }
+    document.getElementById('find-none')!.textContent = any ? '' : 'Nothing matches. Try one word, such as “passport”, “KB” or “laser”.';
+  });
+</script>

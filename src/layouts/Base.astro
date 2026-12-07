@@ -1,0 +1,34 @@
+---
+import '../styles/global.css';
+interface Props { title: string; description: string; noindex?: boolean; schema?: object }
+const { title, description, noindex, schema } = Astro.props;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta name="theme-color" content="#cfe0f6" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="freeforyou.tools" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    {schema && <script is:inline type="application/ld+json" set:html={JSON.stringify(schema).replace(/</g, '\\u003c')} />}
+  </head>
+  <body>
+    <slot />
+    <footer>
+      <nav class="wrap bar" aria-label="Footer">
+        <a href="https://freeforyou.tools">freeforyou.tools</a>
+        <a href="https://pdf.freeforyou.tools/en/tools/jpg-to-pdf/">Turn a photo into a PDF</a>
+        <a href="/privacy/">Privacy</a>
+      </nav>
+    </footer>
+  </body>
+</html>

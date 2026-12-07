@@ -1,0 +1,22 @@
+---
+import Tool from '../layouts/Tool.astro';
+import Counter from '../components/Counter.astro';
+const faq = [
+  { q: "How many can I count?", a: "Up to 2,000 in one photo." },
+  { q: "Can I count several types?", a: "Yes, four, each with its own colour and total." },
+  { q: "Will my count be saved?", a: "No. Download the marked photo before you close the page." },
+];
+---
+<Tool name="Photo counter" title="Count Objects in a Photo: Colonies, Pipes, Stock, Free | freeforyou.tools"
+  description="Tap to count colonies, pipes, logs or stock in a photo, with numbered marks so nothing is missed or counted twice. Free."
+  heading="Count things in a photo without losing your place" intro="Every tap leaves a number, so nothing is missed or counted twice." {faq}>
+  <Counter slot="tool" />
+  <h2>How to count</h2>
+  <ol>
+    <li>Add a clear photo taken from straight above or in front.</li>
+    <li>Tap each item once. Switch type to count different things separately.</li>
+    <li>Download the marked photo as your record.</li>
+  </ol>
+  <h2>Why it does not count for you</h2>
+  <p>Automatic counters go wrong when things touch, overlap or cast shadows. For stock, lab or delivery counts, a person tapping with a numbered record is easier to trust and check.</p>
+</Tool>

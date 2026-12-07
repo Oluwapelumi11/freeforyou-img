@@ -1,0 +1,46 @@
+---
+import PhotoBox from './PhotoBox.astro';
+import Outcome from './Outcome.astro';
+---
+<div class="form">
+  <PhotoBox label="Place chart here" aria="Choose a chart, figure or design"><canvas id="cb-view" role="img" aria-label="Your picture as seen with the chosen colour vision"></canvas></PhotoBox>
+  <div class="answers">
+    <div class="field"><label for="cb-kind">See it with</label><select id="cb-kind"><option value="deutan">No green cones (deuteranopia)</option><option value="protan">No red cones (protanopia)</option><option value="tritan">No blue cones (tritanopia)</option><option value="grey">A black and white printer</option><option value="all">All of them on one sheet</option></select></div>
+    <p>Look at your key or legend. If two colours now look the same, add labels, line styles or patterns, or change one of them.</p>
+    <Outcome button="Download PNG" />
+  </div>
+</div>
+<script>
+  import { baseName, makeCanvas } from '../lib/image';
+  import { seeAs } from '../lib/sight';
+  import { $, createTool, toBlob, value } from '../lib/tool';
+
+  const names: Record<string, string> = { normal: 'Full colour vision', deutan: 'Deuteranopia', protan: 'Protanopia', tritan: 'Tritanopia', grey: 'Greyscale print' };
+  const tool = createTool({
+    maxEdge: 1600,
+    async make({ file, canvas }) {
+      const image = canvas.getContext('2d')!.getImageData(0, 0, canvas.width, canvas.height);
+      const { width: w, height: h } = canvas, kind = value('cb-kind'), all = kind === 'all', kinds = all ? Object.keys(names) : [kind];
+      const bar = all ? Math.round(Math.max(w, h) * 0.06) : 0, wide = all ? 2 : 1, s = all ? 0.5 : 1;
+      const cw = Math.round(w * s), ch = Math.round(h * s);
+      const out = makeCanvas(cw * wide, (ch + bar) * Math.ceil(kinds.length / wide));
+      out.ctx.fillStyle = '#fff';
+      out.ctx.fillRect(0, 0, out.canvas.width, out.canvas.height);
+      kinds.forEach((k, i) => {
+        const one = makeCanvas(w, h);
+        one.ctx.putImageData(k === 'normal' ? image : seeAs(image, k), 0, 0);
+        const x = (i % wide) * cw, y = Math.floor(i / wide) * (ch + bar);
+        out.ctx.drawImage(one.canvas, x, y + bar, cw, ch);
+        out.ctx.fillStyle = '#15192a';
+        out.ctx.textBaseline = 'middle';
+        out.ctx.font = `700 ${bar * 0.6}px "Atkinson Hyperlegible Next Variable", Arial, sans-serif`;
+        if (all) out.ctx.fillText(names[k], x + bar * 0.3, y + bar / 2);
+      });
+      const v = $<HTMLCanvasElement>('cb-view');
+      v.width = out.canvas.width; v.height = out.canvas.height;
+      v.getContext('2d')!.drawImage(out.canvas, 0, 0);
+      return { file: new File([await toBlob(out.canvas, 'image/png')], `${baseName(file.name)}-${kind}.png`, { type: 'image/png' }), verdict: all ? 'Five views on one sheet' : names[kind], detail: kind === 'grey' ? 'Colours with the same brightness disappear into each other here.' : 'This is a standard simulation of the strongest form. Most people who are colour-blind have a milder one.' };
+    },
+  });
+  $('cb-kind').addEventListener('input', () => tool.changed(0));
+</script>

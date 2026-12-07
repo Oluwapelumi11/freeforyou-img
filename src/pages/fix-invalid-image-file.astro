@@ -1,0 +1,21 @@
+---
+import Tool from '../layouts/Tool.astro';
+import FileFixer from '../components/FileFixer.astro';
+const faq = [
+  { q: "Can it repair a damaged photo?", a: "Only if your browser can still open it. Missing parts cannot be recovered." },
+  { q: "Why is the new file larger?", a: "It is saved at high quality. If the form has a KB limit, compress the fixed file next." },
+];
+---
+<Tool name="Fix an invalid image file" title="Fix “Invalid File Format” on Photo Uploads Free | freeforyou.tools"
+  description="Find out why a site refuses your photo, such as a wrong extension, CMYK or JFIF, and get a standard JPG. Nothing is uploaded."
+  heading="Find out why your file is “invalid”" intro="It looks like a photo and opens like a photo, but the site refuses it. See the real reason and get a file that works." {faq}>
+  <FileFixer slot="tool" />
+  <h2>How to fix it</h2>
+  <ol>
+    <li>Choose the file that was refused.</li>
+    <li>Read what is wrong with it.</li>
+    <li>Download the standard JPG and upload that.</li>
+  </ol>
+  <h2>The usual reasons</h2>
+  <p>Renaming a file from .png to .jpg changes its name, not what it is, and strict sites check the contents. Photos saved from websites can be WebP or JFIF. Pictures from a print shop may use CMYK colours, which browsers and forms handle badly.</p>
+</Tool>

@@ -1,0 +1,22 @@
+---
+import Tool from '../layouts/Tool.astro';
+import Stencil from '../components/Stencil.astro';
+const faq = [
+  { q: "Should I mirror it?", a: "For most thermal stencil paper, no. Mirror it only if your transfer method flips the image." },
+  { q: "Can it be larger than a page?", a: "Not here. The poster tool on this site splits a picture over several pages." },
+  { q: "Can I use any picture I find?", a: "Ask the artist before you copy someone’s work." },
+];
+---
+<Tool name="Stencil maker" title="Tattoo Stencil Maker: Photo to Line Art at Real Size | freeforyou.tools"
+  description="Turn a drawing or photo into line art and print it at the exact size in cm. For tattoo stencils and tracing. Free."
+  heading="Turn artwork into a stencil at real size" intro="Pulls out the lines and prints them at the exact centimetres you need." {faq}>
+  <Stencil slot="tool" />
+  <h2>How to make a stencil</h2>
+  <ol>
+    <li>Add a drawing or a clear photo.</li>
+    <li>Set the real size and adjust the lines.</li>
+    <li>Print at 100% and trace, or run it through your thermal copier.</li>
+  </ol>
+  <h2>What works best</h2>
+  <p>Drawings and high-contrast photos give clean lines. Soft photos, such as portraits, give a rough guide that you will need to redraw.</p>
+</Tool>

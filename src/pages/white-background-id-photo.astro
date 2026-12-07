@@ -1,0 +1,24 @@
+---
+import Tool from '../layouts/Tool.astro';
+import IdBackground from '../components/IdBackground.astro';
+const faq = [
+  { q: "Does it change my face?", a: "No. Only the background and the soft edge around you are changed." },
+  { q: "Is my photo uploaded?", a: "No. The tool is downloaded to your browser and works there." },
+  { q: "Can I use it for products or pets?", a: "It is made for people. For products on light paper, use the pure white background tool." },
+];
+---
+<Tool name="ID photo background" title="Change ID Photo Background to White, Blue or Red Free | freeforyou.tools"
+  description="Put a plain white, grey, blue or red background behind a portrait. No sign-up, no watermark, and nothing is uploaded."
+  heading="Put a plain background behind your photo" intro="For school, work and membership IDs that ask for white, blue or red." {faq}>
+  <IdBackground slot="tool" />
+  <h2>How to change the background</h2>
+  <ol>
+    <li>Choose a clear photo of one person.</li>
+    <li>Pick the background colour the form asks for.</li>
+    <li>Check the hair and shoulders. Paint over anything that is wrong, then download.</li>
+  </ol>
+  <h2>Do not use it where editing is banned</h2>
+  <p>Many passport and visa offices refuse photos changed by software. The UK does, and so do some exams that compare your photo with a live one. For those, stand in front of a white wall in daylight and take a new photo. See <a href="/photo-rules/">photo rules</a> for yours.</p>
+  <h2>Getting a clean edge</h2>
+  <p>Stand a step away from the wall, in even light, with a background that is a different colour from your hair and clothes.</p>
+</Tool>

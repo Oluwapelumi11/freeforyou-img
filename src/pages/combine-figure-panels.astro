@@ -1,0 +1,22 @@
+---
+import Tool from '../layouts/Tool.astro';
+import Panels from '../components/Panels.astro';
+const faq = [
+  { q: "Are the labels inside the pictures?", a: "No. They sit above the top left corner of each panel, so they never cover data." },
+  { q: "Which font are the labels in?", a: "Arial, or the closest one on your device." },
+  { q: "Can I use PDF or SVG panels?", a: "SVG works in most browsers. Export PDF panels as PNG first." },
+];
+---
+<Tool name="Figure panels" title="Combine Figure Panels With A, B, C Labels, Free | freeforyou.tools"
+  description="Join graphs and images into one multi-panel figure with A, B, C labels at the right size and DPI. TIFF or PNG. Free."
+  heading="Join panels into one labelled figure" intro="Lines up your graphs and images, adds A, B, C, and saves at print size." {faq}>
+  <Panels slot="tool" />
+  <h2>How to build the figure</h2>
+  <ol>
+    <li>Add the panels and put them in order.</li>
+    <li>Choose how many go in a row and the label style.</li>
+    <li>Set the printed width and download.</li>
+  </ol>
+  <h2>Nothing is cropped or stretched</h2>
+  <p>Panels in a row are scaled to the same height so the row fills the width. Export your graphs at the same size first, so their text also matches.</p>
+</Tool>

@@ -1,0 +1,24 @@
+---
+import Tool from '../layouts/Tool.astro';
+import DtfEdges from '../components/DtfEdges.astro';
+const faq = [
+  { q: "Will it change the print size?", a: "No. The pixels and the stored resolution stay the same." },
+  { q: "The edges look jagged on screen. Is that right?", a: "Yes. At 300 DPI the steps are too small to notice in print. If your art is smaller than that, start from a larger version." },
+  { q: "Can it remove a background?", a: "No. The artwork must already be transparent." },
+];
+---
+<Tool name="DTF edge fixer" title="Fix Semi-Transparent Pixels in a PNG for DTF Printing | freeforyou.tools"
+  description="Remove the faded edge pixels that cause white halos and rough edges on DTF transfers. Free, in bulk, nothing uploaded."
+  heading="Clean up faded edges before a DTF print" intro="Faded pixels get white ink behind them. This makes every pixel fully solid or fully clear." {faq}>
+  <DtfEdges slot="tool" />
+  <h2>How to clean the artwork</h2>
+  <ol>
+    <li>Add PNG files with transparent backgrounds.</li>
+    <li>Choose how to treat faded pixels.</li>
+    <li>Download and check the edges at full size before printing.</li>
+  </ol>
+  <h2>Why transfers get a halo</h2>
+  <p>Soft edges, glows and shadows are made of half-transparent pixels. The printer cannot print half-transparent ink over a white layer, so they come out as a pale fringe or a rough edge.</p>
+  <h2>Glows and soft shadows</h2>
+  <p>These will become hard shapes. Remake them as halftone dots in your design program if you need them to fade.</p>
+</Tool>

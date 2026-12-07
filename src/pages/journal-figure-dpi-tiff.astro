@@ -1,0 +1,24 @@
+---
+import Tool from '../layouts/Tool.astro';
+import Figure from '../components/Figure.astro';
+const faq = [
+  { q: "What DPI do journals want?", a: "Often 300 for photos and 600 to 1,200 for line drawings, but each journal sets its own." },
+  { q: "Can it make CMYK files?", a: "No, only RGB and greyscale." },
+  { q: "Can it open TIFF files?", a: "Most browsers cannot open TIFF. Export your figure as PNG first, which loses nothing for 8-bit pictures." },
+];
+---
+<Tool name="Journal figure" title="Convert a Figure to 300 DPI TIFF for a Journal, Free | freeforyou.tools"
+  description="Set the exact width, DPI and format a journal asks for, and see whether your figure really has enough detail. Free."
+  heading="Get a figure to the DPI the journal wants" intro="Makes an LZW TIFF at the right printed width, and tells you if your original is too small." {faq}>
+  <Figure slot="tool" />
+  <h2>How to prepare a figure</h2>
+  <ol>
+    <li>Copy the column width and DPI from the author guidelines.</li>
+    <li>Add your figure and choose TIFF.</li>
+    <li>Read the result before you submit.</li>
+  </ol>
+  <h2>Why changing the DPI is not enough</h2>
+  <p>DPI only means something together with a printed width. A picture 1,000 pixels wide has 300 DPI at 85 mm, but only 150 at 170 mm. This page can add pixels to meet the number, but it cannot add detail, and it tells you when that happens.</p>
+  <h2>Export it larger first</h2>
+  <p>In R, use ggsave with the final width and dpi. In Python, use savefig with dpi=300. In PowerPoint or Excel, export the slide or chart as a PDF or a large PNG.</p>
+</Tool>

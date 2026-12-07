@@ -1,0 +1,22 @@
+---
+import Tool from '../layouts/Tool.astro';
+import Compare from '../components/Compare.astro';
+const faq = [
+  { q: "Can I compare PDFs?", a: "Export the same page of each as a PNG first, at the same resolution." },
+  { q: "Why is everything marked as changed?", a: "The artwork has probably moved by more than one pixel, or one file is a low-quality JPG. Export both again the same way." },
+  { q: "Are my designs uploaded?", a: "No. Both files stay on your device." },
+];
+---
+<Tool name="Image compare" title="Compare Two Images and Find What Changed, Free | freeforyou.tools"
+  description="Find every difference between two versions of a label, proof or design. Changes are boxed in red. Free, nothing uploaded."
+  heading="Find what changed between two versions" intro="Boxes every difference between two versions of a label, design or screen." {faq}>
+  <Compare slot="tool" />
+  <h2>How to compare</h2>
+  <ol>
+    <li>Export both versions at the same size.</li>
+    <li>Add the old one, then the new one.</li>
+    <li>Check each red box.</li>
+  </ol>
+  <h2>Before you approve a print run</h2>
+  <p>Use this as well as reading the proof, not instead of it. It shows what is different, not whether either version is right.</p>
+</Tool>

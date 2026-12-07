@@ -1,0 +1,69 @@
+---
+import PhotoBox from './PhotoBox.astro';
+import Outcome from './Outcome.astro';
+---
+<div class="form">
+  <PhotoBox label="Place picture here" aria="Choose a picture to enlarge"><canvas id="o-view" role="img" aria-label="Your picture with the page cuts marked"></canvas></PhotoBox>
+  <div class="answers">
+    <div class="field"><label for="o-across">Pages across</label><select id="o-across"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></div>
+    <div class="pair">
+      <div class="field"><label for="o-paper">Paper</label><select id="o-paper"><option value="210x297">A4</option><option value="215.9x279.4">US Letter</option></select></div>
+      <div class="field"><label for="o-turn">Paper direction</label><select id="o-turn"><option value="tall">Upright</option><option value="wide">Sideways</option></select></div>
+    </div>
+    <p class="hint">Each page has a 10 mm white edge, because most printers cannot print to the edge. Trim it, then tape the pages together.</p>
+    <Outcome button="Download PDF" />
+  </div>
+</div>
+<script>
+  import { baseName, makeCanvas } from '../lib/image';
+  import { makePdf, mmToPt, type PdfPage } from '../lib/pdf';
+  import { $, createTool, toBytes, value } from '../lib/tool';
+
+  const EDGE = 10;
+  const tool = createTool({
+    async make({ file, canvas: c }, check) {
+      const paper = value('o-paper').split('x').map(Number);
+      const [pw, ph] = value('o-turn') === 'wide' ? [paper[1], paper[0]] : paper;
+      const across = Number(value('o-across'));
+      const w = pw - EDGE * 2, h = ph - EDGE * 2;
+      const perMm = c.width / (across * w);
+      const tall = c.height / perMm;
+      const down = Math.ceil(tall / h - 0.01);
+      if (across * down > 60) throw new Error(`That needs ${across * down} pages. Choose fewer pages across.`);
+
+      const view = $<HTMLCanvasElement>('o-view');
+      const s = 720 / Math.max(c.width, c.height);
+      view.width = Math.max(1, c.width * s);
+      view.height = Math.max(1, c.height * s);
+      const v = view.getContext('2d')!;
+      v.drawImage(c, 0, 0, view.width, view.height);
+      const lines = () => {
+        v.beginPath();
+        for (let i = 1; i < across; i++) { v.moveTo(i * w * perMm * s, 0); v.lineTo(i * w * perMm * s, view.height); }
+        for (let i = 1; i < down; i++) { v.moveTo(0, i * h * perMm * s); v.lineTo(view.width, i * h * perMm * s); }
+        v.stroke();
+      };
+      v.lineWidth = 6; v.strokeStyle = '#fff'; lines();
+      v.lineWidth = 3; v.strokeStyle = '#1551d4'; lines();
+
+      const pages: PdfPage[] = [];
+      for (let r = 0; r < down; r++) for (let k = 0; k < across; k++) {
+        check();
+        const partH = Math.min(h, tall - r * h);
+        const dots = Math.min(200 / 25.4, Math.max(perMm, 4)); // print dots per mm
+        const tile = makeCanvas(Math.round(w * dots), Math.max(1, Math.round(partH * dots)));
+        tile.ctx.fillStyle = '#fff';
+        tile.ctx.fillRect(0, 0, tile.canvas.width, tile.canvas.height);
+        tile.ctx.drawImage(c, k * w * perMm, r * h * perMm, w * perMm, partH * perMm, 0, 0, tile.canvas.width, tile.canvas.height);
+        pages.push({ width: mmToPt(pw), height: mmToPt(ph), images: [{ jpeg: await toBytes(tile.canvas, 0.88), width: tile.canvas.width, height: tile.canvas.height, x: mmToPt(EDGE), y: mmToPt(EDGE), w: mmToPt(w), h: mmToPt(partH) }] });
+      }
+      const dpi = perMm * 25.4;
+      return {
+        file: new File([makePdf(pages) as BlobPart], `${baseName(file.name)}-poster.pdf`, { type: 'application/pdf' }),
+        verdict: `${pages.length} pages, ${Math.round((across * w) / 10)} × ${Math.round(tall / 10)} cm`,
+        detail: dpi < 40 ? 'The picture is small for this size, so it will look blurry. Try fewer pages.' : dpi < 90 ? 'It will look soft up close and fine from across a room.' : 'It will look clear at normal poster distance.',
+      };
+    },
+  });
+  for (const id of ['o-across', 'o-paper', 'o-turn']) $(id).addEventListener('input', () => tool.changed(0));
+</script>

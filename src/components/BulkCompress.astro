@@ -1,0 +1,43 @@
+---
+import Batch from './Batch.astro';
+---
+<Batch label="Place photos here" hint="Choose as many as you like" aria="Choose photos to compress">
+  <div class="field"><label for="k-total">Make them fit</label><select id="k-total"><option value="total">One email, all together</option><option value="each">A limit for each photo</option></select></div>
+  <div class="field"><label for="k-mb" id="k-label">Email limit in MB</label><input type="number" id="k-mb" inputmode="decimal" step="any" min="0" value="20" /></div>
+  <p class="hint" id="k-hint">Gmail allows 25 MB and some work email 10 MB. Email adds about a third to attachments, and we allow for that.</p>
+</Batch>
+<script>
+  import { createBatch } from '../lib/batch';
+  import { fitToRange } from '../lib/fit';
+  import { baseName, encodeJpeg, loadImage, resize } from '../lib/image';
+  import { formatKb } from '../lib/limits';
+  import { $, number, value } from '../lib/outcome';
+
+  let count = 1;
+  $<HTMLInputElement>('h-file').addEventListener('change', (e) => { count = (e.target as HTMLInputElement).files?.length || 1; }, { capture: true });
+  $('h-zone').addEventListener('drop', (e) => { count = e.dataTransfer?.files.length || 1; }, { capture: true });
+
+  const batch = createBatch({
+    zipName: 'smaller-photos.zip',
+    async convert(file) {
+      const together = value('k-total') === 'total';
+      const entered = number('k-mb');
+      if (!(entered > 0)) throw new Error('Enter a limit above 0');
+      // Attachments grow by about 37% when an email encodes them.
+      const max = Math.floor(together ? (entered * 1_000_000) / 1.37 / count - 300 : entered * 1000);
+      if (max < 3000) throw new Error('Too many photos for this limit');
+      if (file.size <= max && file.type === 'image/jpeg') return { blob: file, name: file.name, note: `Already ${formatKb(file.size)}` };
+      const canvas = await loadImage(file, 3000);
+      const fit = await fitToRange(canvas, { min: 0, max: Math.min(max, 3_000_000) }, (s, q) => encodeJpeg(s.width === canvas.width ? canvas : resize(canvas, s), q));
+      return { blob: new Blob([fit.bytes as BlobPart], { type: 'image/jpeg' }), name: `${baseName(file.name)}.jpg`, note: `${formatKb(file.size)} to ${formatKb(fit.bytes.length)}` };
+    },
+  });
+  $('k-total').addEventListener('input', () => {
+    const together = value('k-total') === 'total';
+    $('k-label').textContent = together ? 'Email limit in MB' : 'Maximum KB for each photo';
+    $<HTMLInputElement>('k-mb').value = together ? '20' : '500';
+    $('k-hint').hidden = !together;
+    batch.changed(0);
+  });
+  $('k-mb').addEventListener('input', () => batch.changed());
+</script>

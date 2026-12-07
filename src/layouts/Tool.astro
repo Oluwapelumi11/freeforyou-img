@@ -1,0 +1,31 @@
+---
+import Base from './Base.astro';
+import { groups } from '../data/tools';
+interface Props { title: string; description: string; heading: string; intro: string; name: string; faq: { q: string; a: string }[] }
+const { title, description, heading, intro, name, faq } = Astro.props;
+const path = Astro.url.pathname;
+const group = groups.find((g) => g.tools.some((t) => path.startsWith(t.href)));
+const related = (group?.tools ?? []).filter((t) => path !== t.href).slice(0, 5);
+const schema = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    { '@type': 'WebApplication', name, description, url: new URL(Astro.url.pathname, Astro.site).href, applicationCategory: 'MultimediaApplication', operatingSystem: 'Any', offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' } },
+    { '@type': 'FAQPage', mainEntity: faq.map(({ q, a }) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) },
+  ],
+};
+---
+<Base {title} {description} {schema}>
+  <header class="top">
+    <nav class="wrap bar" aria-label="Main"><a class="brand" href="/">freeforyou.tools images</a><a href="/#problems">All image tools</a></nav>
+    <div class="wrap intro"><h1>{heading}</h1><p>{intro}</p></div>
+  </header>
+  <main>
+    <div class="stage"><div class="wrap"><slot name="tool" /></div></div>
+    <div class="wrap section"><div class="prose">
+      <slot />
+      <h2>Questions</h2>
+      {faq.map(({ q, a }) => <><h3>{q}</h3><p>{a}</p></>)}
+    </div></div>
+    {related.length > 0 && <section class="wrap section"><h2>What else did they ask for?</h2><ul class="problems">{related.map((p) => <li><a href={p.href}><q>{p.says}</q><span>{p.fix}</span></a></li>)}</ul></section>}
+  </main>
+</Base>

@@ -1,0 +1,106 @@
+---
+import Outcome from './Outcome.astro';
+const sides = ['Front', 'Back'];
+---
+<div class="form">
+  <div class="work">
+    {sides.map((s, i) => (
+      <div class="side">
+        <div class="affix" id={`i-zone${i}`}>
+          <input type="file" id={`i-file${i}`} accept="image/*,.heic,.heif" aria-label={`Choose a photo of the ${s.toLowerCase()} of the card`} />
+          <div><strong>{s} of card</strong><span>Tap to choose, or drop a file</span></div>
+        </div>
+        <div class="work" id={`i-work${i}`} hidden>
+          <canvas id={`i-view${i}`} tabindex="0" role="img" aria-label={`${s} corners. Drag each corner to the corner of the card. Tab picks a corner, arrow keys move it.`}></canvas>
+          <button class="button quiet" type="button" id={`i-change${i}`}>Change {s.toLowerCase()}</button>
+        </div>
+      </div>
+    ))}
+  </div>
+  <div class="answers">
+    <p>Drag the four corners of each photo to the corners of the card. Start from the card’s top left.</p>
+    <div class="field"><label for="i-size">Size on the page</label><select id="i-size"><option value="1">Actual size (85.6 × 54 mm)</option><option value="1.5">Larger, easier to read</option></select></div>
+    <div class="pair">
+      <div class="field"><label for="i-colour">Colour</label><select id="i-colour"><option value="colour">Colour</option><option value="grey">Black and white</option></select></div>
+      <div class="field"><label for="i-paper">Paper</label><select id="i-paper"><option value="210x297">A4</option><option value="215.9x279.4">US Letter</option></select></div>
+    </div>
+    <div class="field"><label for="i-note">Note under the card</label><input type="text" id="i-note" maxlength="70" placeholder="Optional, such as: For SIM registration only" autocomplete="off" /></div>
+    <Outcome button="Download PDF" preview="Page with both sides of your card" />
+  </div>
+</div>
+<script>
+  import { createCorners } from '../lib/corners';
+  import { loadImage, makeCanvas } from '../lib/image';
+  import { formatKb } from '../lib/limits';
+  import { $, createOutcome, message, toBlob, value } from '../lib/outcome';
+  import { makePdf, mmToPt } from '../lib/pdf';
+  import { mmToPx } from '../lib/sheet';
+  import { onFiles } from '../lib/ui';
+  import { straighten } from '../lib/warp';
+
+  const DPI = 200;
+  const sides = [0, 1].map((i) => ({
+    canvas: undefined as HTMLCanvasElement | undefined,
+    corners: createCorners($<HTMLCanvasElement>(`i-view${i}`), () => outcome.changed(500)),
+    opening: 0,
+  }));
+
+  const outcome = createOutcome(() => sides.some((s) => s.canvas), async () => {
+    const [pw, ph] = value('i-paper').split('x').map(Number);
+    const scale = Number(value('i-size'));
+    const px = (mm: number) => mmToPx(mm, DPI);
+    const { canvas, ctx } = makeCanvas(px(pw), px(ph));
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    const cardW = 85.6 * scale, cardH = 53.98 * scale;
+    let y = 30;
+    for (const s of sides) {
+      if (!s.canvas) continue;
+      const w = px(cardW), h = px(cardH);
+      const flat = straighten(s.canvas.getContext('2d')!.getImageData(0, 0, s.canvas.width, s.canvas.height), s.corners.quad(), w, h);
+      if (value('i-colour') === 'grey') for (let i = 0; i < flat.data.length; i += 4) flat.data[i] = flat.data[i + 1] = flat.data[i + 2] = (flat.data[i] * 77 + flat.data[i + 1] * 150 + flat.data[i + 2] * 29) >> 8;
+      ctx.putImageData(flat, Math.round((canvas.width - w) / 2), px(y));
+      y += cardH + 15;
+    }
+    const note = value('i-note').trim();
+    if (note) {
+      ctx.fillStyle = '#000';
+      ctx.font = `${px(4.5)}px Arial, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.fillText(note, canvas.width / 2, px(y), canvas.width * 0.85);
+    }
+    const jpeg = await toBlob(canvas, 'image/jpeg', 0.88);
+    const [W, H] = [mmToPt(pw), mmToPt(ph)];
+    const pdf = makePdf([{ width: W, height: H, images: [{ jpeg: new Uint8Array(await jpeg.arrayBuffer()), width: canvas.width, height: canvas.height, x: 0, y: 0, w: W, h: H }] }]);
+    return {
+      file: new File([pdf as BlobPart], 'id-front-and-back.pdf', { type: 'application/pdf' }),
+      preview: jpeg,
+      verdict: sides.every((s) => s.canvas) ? `Both sides on one page, ${formatKb(pdf.length)}` : 'One side added',
+      detail: sides.every((s) => s.canvas) ? 'Print at 100% to keep the card at the size you chose.' : 'Add the other side, or download this one on its own.',
+    };
+  });
+
+  sides.forEach((side, i) => {
+    const input = $<HTMLInputElement>(`i-file${i}`);
+    onFiles($(`i-zone${i}`), input, async ([file]) => {
+      const mine = ++side.opening;
+      outcome.clear();
+      outcome.say('Opening your photo…');
+      try {
+        const canvas = await loadImage(file, 2000);
+        if (mine !== side.opening) return;
+        side.canvas = canvas;
+        $(`i-zone${i}`).hidden = true;
+        $(`i-work${i}`).hidden = false;
+        side.corners.open(canvas);
+        await outcome.refresh();
+      } catch (e) {
+        if (mine !== side.opening) return;
+        await outcome.refresh();
+        outcome.say(message(e), true);
+      }
+    });
+    $(`i-change${i}`).addEventListener('click', () => input.click());
+  });
+  for (const id of ['i-size', 'i-colour', 'i-paper', 'i-note']) $(id).addEventListener('input', () => outcome.changed());
+</script>

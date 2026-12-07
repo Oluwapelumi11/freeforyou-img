@@ -1,0 +1,22 @@
+---
+import Tool from '../layouts/Tool.astro';
+import Resizer from '../components/Resizer.astro';
+const faq = [
+  { q: 'Does changing DPI improve my photo?', a: 'No. DPI is a note in the file that tells a printer how large to print it. Some forms check it, so this tool sets it, but only more pixels give more detail.' },
+  { q: 'What if the form gives centimetres but no DPI?', a: 'Use 300. At 300 DPI, 3.5 × 4.5 cm becomes 413 × 531 pixels.' },
+  { q: 'Can I set the file size as well?', a: 'Yes. Enter the maximum KB, and the minimum if there is one. The dimensions stay exact and only the quality changes.' },
+];
+---
+<Tool name="Resize image to exact pixels and DPI" title="Resize Image to Exact Pixels, CM or Inches With DPI | freeforyou.tools"
+  description="Resize a photo to exact pixels, mm, cm or inches, set the DPI, and stay under a KB limit in one step. Free, with no upload."
+  heading="Resize a photo to exact dimensions and DPI" intro="For forms that ask for something like “200 × 230 pixels, 300 DPI, under 50 KB”. Set all of it in one go." {faq}>
+  <Resizer slot="tool" />
+  <h2>How to match the form</h2>
+  <ol>
+    <li>Choose your photo and copy the width, height and DPI from the form.</li>
+    <li>Drag and zoom so your face sits where it should.</li>
+    <li>Add the KB limit if there is one, then download.</li>
+  </ol>
+  <h2>Cropping never stretches your face</h2>
+  <p>When your photo is a different shape from the one requested, you choose: crop the edges, or keep everything and add white space. The photo is never squashed to fit.</p>
+</Tool>

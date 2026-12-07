@@ -1,0 +1,76 @@
+---
+import PhotoBox from './PhotoBox.astro';
+import Outcome from './Outcome.astro';
+---
+<div class="form">
+  <PhotoBox label="Place image here" aria="Choose a microscope or specimen image">
+    <canvas id="sb-view" tabindex="0" role="img" aria-label="Two handles mark a known length. Tab picks a handle, arrow keys move it."></canvas>
+    <p class="hint" id="sb-help">Put the two handles at each end of something you know the length of.</p>
+  </PhotoBox>
+  <div class="answers">
+    <div class="field"><label for="sb-how">How do you know the scale?</label><select id="sb-how"><option value="line">I can mark a known length</option><option value="pixel">I know the size of one pixel</option></select></div>
+    <div class="pair">
+      <div class="field"><label for="sb-known" id="sb-knownlabel">Marked length</label><input type="number" id="sb-known" min="0" step="any" value="100" inputmode="decimal" /></div>
+      <div class="field"><label for="sb-unit">Unit</label><select id="sb-unit"><option>nm</option><option selected>µm</option><option>mm</option><option>cm</option></select></div>
+    </div>
+    <div class="pair">
+      <div class="field"><label for="sb-bar">Scale bar length</label><input type="number" id="sb-bar" min="0" step="any" value="50" inputmode="decimal" /></div>
+      <div class="field"><label for="sb-colour">Bar colour</label><select id="sb-colour"><option value="#fff">White</option><option value="#000">Black</option></select></div>
+    </div>
+    <div class="pair">
+      <div class="field"><label for="sb-place">Position</label><select id="sb-place"><option value="r">Bottom right</option><option value="l">Bottom left</option></select></div>
+      <div class="field"><label for="sb-text">Text</label><select id="sb-text"><option value="1">Show the length</option><option value="">Bar only</option></select></div>
+    </div>
+    <Outcome button="Download PNG" preview="Your image with its scale bar" />
+  </div>
+</div>
+<script>
+  import { createHandles, outline } from '../lib/handles';
+  import { baseName, decode, makeCanvas } from '../lib/image';
+  import { $, createTool, number, toBlob, value } from '../lib/tool';
+
+  let shrunk = 1; // very large images are opened smaller, which changes the size of a pixel
+  const handles = createHandles($<HTMLCanvasElement>('sb-view'), {
+    changed: () => tool.changed(400),
+    start: ({ width, height }) => [{ x: width * 0.3, y: height * 0.5 }, { x: width * 0.7, y: height * 0.5 }],
+    paint(ctx, p) { outline(ctx, p, false); ctx.lineWidth = 4; ctx.strokeStyle = '#1551d4'; ctx.stroke(); },
+  });
+  const tool = createTool({
+    async opened({ file, canvas }) { shrunk = (await decode(file)).naturalWidth / canvas.width; handles.open(canvas); },
+    async make({ file, canvas }) {
+      const known = number('sb-known'), bar = number('sb-bar'), unit = value('sb-unit');
+      if (!(known > 0)) return value('sb-how') === 'line' ? 'Enter the length you marked.' : 'Enter the size of one pixel.';
+      if (!(bar > 0)) return 'Enter a length for the scale bar.';
+      const [a, b] = handles.points();
+      const marked = Math.hypot(a.x - b.x, a.y - b.y);
+      const perPixel = value('sb-how') === 'line' ? known / marked : known * shrunk;
+      const { width, height } = canvas, long = bar / perPixel, base = Math.min(width, height), pad = base * 0.05, thick = Math.max(2, Math.round(base * 0.012));
+      if (!(long <= width - pad * 2)) return `A ${bar} ${unit} bar is wider than this image. Choose a shorter one.`;
+      if (long < 4) return `A ${bar} ${unit} bar would be too small to see. Choose a longer one.`;
+      const { canvas: out, ctx } = makeCanvas(width, height);
+      ctx.drawImage(canvas, 0, 0);
+      ctx.fillStyle = value('sb-colour');
+      const x = value('sb-place') === 'r' ? width - pad - long : pad, y = height - pad - thick;
+      ctx.fillRect(x, y, long, thick);
+      if (value('sb-text')) {
+        const size = base * 0.05, text = `${bar} ${unit}`;
+        ctx.font = `700 ${size}px Arial, Helvetica, sans-serif`;
+        ctx.textAlign = 'center';
+        const half = ctx.measureText(text).width / 2;
+        ctx.fillText(text, Math.min(width - pad / 2 - half, Math.max(pad / 2 + half, x + long / 2)), y - size * 0.35);
+      }
+      return {
+        file: new File([await toBlob(out, 'image/png')], `${baseName(file.name)}-scale.png`, { type: 'image/png' }),
+        verdict: `${bar} ${unit} is ${long.toFixed(1)} pixels`,
+        detail: `One pixel is ${Number((perPixel / shrunk).toPrecision(4))} ${unit} in your original. Reuse that number for other images taken at the same magnification.${shrunk > 1.001 ? ' The image was made smaller to fit in the browser.' : ''}`,
+      };
+    },
+  });
+  $('sb-how').addEventListener('input', () => {
+    const line = value('sb-how') === 'line';
+    $('sb-knownlabel').textContent = line ? 'Marked length' : 'One pixel is';
+    $('sb-help').hidden = !line;
+    $<HTMLInputElement>('sb-known').value = line ? '100' : '';
+  });
+  for (const id of ['sb-how', 'sb-known', 'sb-unit', 'sb-bar', 'sb-colour', 'sb-place', 'sb-text']) $(id).addEventListener('input', () => tool.changed(400));
+</script>

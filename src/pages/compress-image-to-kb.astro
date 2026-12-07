@@ -1,0 +1,24 @@
+---
+import Tool from '../layouts/Tool.astro';
+import Compressor from '../components/Compressor.astro';
+const faq = [
+  { q: 'Why does a form reject a photo that is under the limit?', a: 'It may also have a minimum file size, fixed pixel dimensions, or accept only JPG. Read the upload instructions again, then set the minimum here if there is one. This tool always gives you a JPG.' },
+  { q: 'Is 50 KB 50,000 or 51,200 bytes?', a: 'Websites use both. This tool stays under 50,000 bytes for a 50 KB maximum and uses the larger figure for a minimum, so the file passes either way.' },
+  { q: 'Will my photo look worse?', a: 'At 100 KB or more, a portrait usually looks fine on screen. At 20 KB it will be smaller and softer. Crop out empty space first, so the available size is spent on your face or signature.' },
+  { q: 'Does it work with iPhone photos?', a: 'Yes. HEIC photos open here on a phone or computer, and you get a JPG back.' },
+];
+---
+<Tool name="Compress image to exact KB" title="Compress Image to 20KB, 50KB, 100KB or Any Size | freeforyou.tools"
+  description="Compress a photo or signature to an exact KB limit, with a minimum size too. Free, no sign-up, and the photo stays on your device."
+  heading="Compress an image to the exact KB limit" intro="For application forms, exam portals and visa sites that reject photos for being too big, or too small." {faq}>
+  <Compressor slot="tool" />
+  <h2>How to get under the limit</h2>
+  <ol>
+    <li>Choose your photo or signature.</li>
+    <li>Pick the limit the form gives. If it says “20 KB to 50 KB”, enter both numbers.</li>
+    <li>Download the JPG and upload it to the form.</li>
+  </ol>
+  <h2>What happens to the picture</h2>
+  <p>The tool keeps as many pixels as the limit allows, then raises the quality until the file is close to your maximum. If the picture is too detailed, it reduces the dimensions, because a smaller clear photo looks better than a large blocky one.</p>
+  <p>If the form also asks for exact pixel dimensions, use the <a href="/resize-image-pixels-dpi/">dimensions and DPI tool</a>, which sets both.</p>
+</Tool>

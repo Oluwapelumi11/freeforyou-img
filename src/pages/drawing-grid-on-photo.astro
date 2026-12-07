@@ -1,0 +1,22 @@
+---
+import Tool from '../layouts/Tool.astro';
+import ArtGrid from '../components/ArtGrid.astro';
+const faq = [
+  { q: "What if my canvas is a different shape from the photo?", a: "Enter both width and height. The photo is trimmed from the edges to match." },
+  { q: "What are the five flat tones for?", a: "They show where the darkest, middle and lightest areas are, which helps with shading." },
+  { q: "Which line colour should I use?", a: "One that does not appear much in the photo." },
+];
+---
+<Tool name="Drawing grid" title="Put a Drawing Grid on a Photo for Canvas or Murals, Free | freeforyou.tools"
+  description="Add a square grid to a reference photo, matched to your canvas or wall size in cm, with numbered squares. Free."
+  heading="Put a drawing grid on your reference photo" intro="Tell it the size of your canvas or wall, and it works out the squares for you." {faq}>
+  <ArtGrid slot="tool" />
+  <h2>How to use the grid method</h2>
+  <ol>
+    <li>Enter the size of your canvas or wall and the square you want.</li>
+    <li>Download the photo with its grid.</li>
+    <li>Draw the same grid on your surface and copy one square at a time.</li>
+  </ol>
+  <h2>For murals</h2>
+  <p>Squares of 25 to 50 cm suit most walls. Turn on diagonals if you mark the wall with a chalk line, because they give you more points to check against.</p>
+</Tool>

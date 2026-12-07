@@ -1,0 +1,73 @@
+---
+import PhotoBox from './PhotoBox.astro';
+import Outcome from './Outcome.astro';
+---
+<div class="form">
+  <PhotoBox label="Affix photo here" aria="Choose a photo to resize">
+    <canvas id="r-view" tabindex="0" role="img" aria-label="Crop area. Drag, or use the arrow keys, to move the photo."></canvas>
+    <div class="field"><label for="r-zoom">Zoom</label><input type="range" id="r-zoom" min="1" max="5" step="0.05" value="1" /></div>
+  </PhotoBox>
+  <div class="answers">
+    <div class="pair">
+      <div class="field"><label for="r-width">Width</label><input type="number" id="r-width" inputmode="decimal" step="any" min="0" value="200" /></div>
+      <div class="field"><label for="r-height">Height</label><input type="number" id="r-height" inputmode="decimal" step="any" min="0" value="230" /></div>
+    </div>
+    <div class="pair">
+      <div class="field"><label for="r-unit">Measured in</label><select id="r-unit"><option value="px">Pixels</option><option value="mm">Millimetres</option><option value="cm">Centimetres</option><option value="in">Inches</option></select></div>
+      <div class="field"><label for="r-dpi">DPI</label><input type="number" id="r-dpi" inputmode="numeric" min="50" max="1200" value="300" /></div>
+    </div>
+    <div class="field"><label for="r-fit">If the shape is different</label><select id="r-fit"><option value="crop">Crop the photo to fill it</option><option value="whole">Keep the whole photo, add white space</option></select></div>
+    <div class="pair">
+      <div class="field"><label for="r-max">Maximum KB</label><input type="number" id="r-max" inputmode="decimal" step="any" placeholder="No limit" /></div>
+      <div class="field"><label for="r-min">Minimum KB</label><input type="number" id="r-min" inputmode="decimal" step="any" placeholder="None" /></div>
+    </div>
+    <Outcome button="Download JPG" />
+  </div>
+</div>
+<script>
+  import { createCropper } from '../lib/crop';
+  import { fitFixedSize } from '../lib/fit';
+  import { baseName, encodeJpeg } from '../lib/image';
+  import { setJpegDpi } from '../lib/jpeg';
+  import { formatKb, toByteRange } from '../lib/limits';
+  import { mmToPx } from '../lib/sheet';
+  import { $, createTool, number, value } from '../lib/tool';
+
+  const cropper = createCropper($<HTMLCanvasElement>('r-view'), $<HTMLInputElement>('r-zoom'), () => tool.changed());
+
+  function target() {
+    const dpi = Math.round(number('r-dpi'));
+    if (!(dpi >= 50 && dpi <= 1200)) return 'Enter a DPI from 50 to 1200. Use 300 if the form does not say.';
+    const mm = { px: 0, mm: 1, cm: 10, in: 25.4 }[value('r-unit')]!;
+    const size = (id: string) => (mm ? mmToPx(number(id) * mm, dpi) : Math.round(number(id)));
+    const width = size('r-width'), height = size('r-height');
+    if (!(width >= 10 && height >= 10)) return 'Enter a width and height of at least 10 pixels.';
+    if (width > 8000 || height > 8000 || width * height > 16_000_000) return 'That size is too large for this tool. Stay under 16 million pixels in total.';
+    return { width, height, dpi };
+  }
+  function reshape() {
+    const t = target();
+    if (typeof t !== 'string') cropper.shape(t.width / t.height, value('r-fit') === 'whole');
+  }
+  const tool = createTool({
+    opened: ({ canvas }) => { cropper.open(canvas); reshape(); },
+    async make({ file }, check) {
+      const t = target();
+      if (typeof t === 'string') throw new Error(t);
+      const limited = !!value('r-max').trim();
+      const limit = toByteRange(number('r-min') || 0, limited ? number('r-max') : 20000);
+      if (!limit.ok) throw new Error(limit.message);
+      const canvas = cropper.render(t);
+      const fit = await fitFixedSize(t, limit.range, async (_, q) => { check(); return setJpegDpi(await encodeJpeg(canvas, q), t.dpi); });
+      const notes = [`${formatKb(fit.bytes.length)}. Location and camera details are removed.`];
+      if (cropper.sourceWidth() < t.width * 0.9) notes.push('The photo was enlarged to reach this size, so it may look soft.');
+      if (fit.quality < 40) notes.push('This limit is tight for these dimensions, so check that the photo is still clear.');
+      return {
+        file: new File([fit.bytes as BlobPart], `${baseName(file.name)}-${t.width}x${t.height}.jpg`, { type: 'image/jpeg' }),
+        verdict: `${t.width} × ${t.height} pixels, ${t.dpi} DPI`,
+        detail: notes.join(' '),
+      };
+    },
+  });
+  for (const id of ['r-width', 'r-height', 'r-unit', 'r-dpi', 'r-fit', 'r-max', 'r-min']) $(id).addEventListener('input', () => { reshape(); tool.changed(); });
+</script>

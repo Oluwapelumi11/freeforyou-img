@@ -1,0 +1,20 @@
+---
+import Tool from '../layouts/Tool.astro';
+import Squarer from '../components/Squarer.astro';
+const faq = [
+  { q: "Which size should I use?", a: "2000 × 2000 suits most shops, because buyers can zoom in. 1080 × 1080 suits Instagram." },
+  { q: "Will small photos look blurry?", a: "They may, because they are enlarged to fill the square. The list tells you which ones are small." },
+];
+---
+<Tool name="Make photos square" title="Make Photos Square Without Cropping, in Bulk Free | freeforyou.tools"
+  description="Turn a folder of photos into squares with white or blurred edges. For Amazon, Etsy, Instagram and catalogues. Nothing uploaded."
+  heading="Make photos square without cutting anything off" intro="Adds space instead of cropping, for a whole folder at once." {faq}>
+  <Squarer slot="tool" />
+  <h2>How to square a folder</h2>
+  <ol>
+    <li>Choose your photos.</li>
+    <li>Pick a size and what fills the space.</li>
+    <li>Download the ZIP.</li>
+  </ol>
+  <p>White space does not turn a dark or busy background white. For shops that need a pure white background, photograph the product on white paper in bright light.</p>
+</Tool>

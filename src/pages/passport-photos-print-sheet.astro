@@ -1,0 +1,23 @@
+---
+import Tool from '../layouts/Tool.astro';
+import PassportSheet from '../components/PassportSheet.astro';
+const faq = [
+  { q: 'How many passport photos fit on a 4 × 6 print?', a: 'Eight at 35 × 45 mm, or two at 2 × 2 inches, with a small margin so the printer does not cut into them.' },
+  { q: 'How big should my head be?', a: 'It depends on the country. UK printed photos need 29 to 34 mm from chin to crown. US photos need 25 to 35 mm. Check the official page for your application.' },
+  { q: 'Can I print at a shop?', a: 'Yes. Order a standard 4 × 6 print of the sheet and ask for no resizing. Measure one photo before cutting them all.' },
+  { q: 'Does it change the background?', a: 'No. Stand in front of a plain, light wall that meets your country’s rules.' },
+];
+---
+<Tool name="Passport photo print sheet" title="Print Passport Photos on 4x6 Paper Free | freeforyou.tools"
+  description="Put several passport photos on one 4x6, 5x7, A4 or Letter sheet at the correct size, ready to print and cut. Free, no upload."
+  heading="Fit your passport photos on one print" intro="Make a sheet of correctly sized photos and pay for a single print." {faq}>
+  <PassportSheet slot="tool" />
+  <h2>How to print your own passport photos</h2>
+  <ol>
+    <li>Choose a sharp portrait taken against a plain wall.</li>
+    <li>Pick the photo size, then drag and zoom to position your head.</li>
+    <li>Download the sheet and print it at 100%.</li>
+    <li>Measure one photo with a ruler, then cut along the grey lines.</li>
+  </ol>
+  <p>This sets the size only. It does not check your photo against passport rules, and some countries accept only photos taken by a studio or uploaded digitally.</p>
+</Tool>

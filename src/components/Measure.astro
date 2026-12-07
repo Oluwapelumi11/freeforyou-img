@@ -1,0 +1,96 @@
+---
+import PhotoBox from './PhotoBox.astro';
+import Outcome from './Outcome.astro';
+---
+<div class="form">
+  <PhotoBox label="Place photo here" aria="Choose a photo to measure">
+    <canvas id="ms-view" tabindex="0" role="img" aria-label="Four handles mark the reference and two mark the measurement. Tab picks a handle, arrow keys move it."></canvas>
+    <p class="hint">Put the four joined handles on the corners of the sheet or card. Put the other two at each end of what you are measuring.</p>
+  </PhotoBox>
+  <div class="answers">
+    <div class="field"><label for="ms-ref">What is in the photo for scale?</label><select id="ms-ref"><option value="297,210">A4 sheet, long side across</option><option value="210,297">A4 sheet, short side across</option><option value="279.4,215.9">US Letter, long side across</option><option value="215.9,279.4">US Letter, short side across</option><option value="85.6,53.98">Bank or ID card, long side across</option><option value="53.98,85.6">Bank or ID card, short side across</option><option value="">Something else</option></select></div>
+    <div class="pair" id="ms-own" hidden>
+      <div class="field"><label for="ms-w">Width across, mm</label><input type="number" id="ms-w" min="1" step="any" value="600" inputmode="decimal" /></div>
+      <div class="field"><label for="ms-h">Height, mm</label><input type="number" id="ms-h" min="1" step="any" value="600" inputmode="decimal" /></div>
+    </div>
+    <div class="field"><label for="ms-unit">Show in</label><select id="ms-unit"><option value="mm">Millimetres</option><option value="cm">Centimetres</option><option value="m">Metres</option><option value="in">Inches</option></select></div>
+    <div class="actions"><button class="button quiet" type="button" id="ms-keep">Keep it and measure another</button><button class="button quiet" type="button" id="ms-clear" hidden>Clear kept lines</button></div>
+    <Outcome button="Download marked photo" />
+  </div>
+</div>
+<script>
+  import { createHandles, outline } from '../lib/handles';
+  import { baseName, makeCanvas } from '../lib/image';
+  import { $, createTool, number, toBlob, value } from '../lib/tool';
+  import { measure, type Point, type Quad } from '../lib/warp';
+
+  let kept: [Point, Point][] = [];
+  let width = 1;
+  const units: Record<string, [number, number]> = { mm: [1, 0], cm: [10, 1], m: [1000, 3], in: [25.4, 2] };
+  const format = (mm: number) => `${(mm / units[value('ms-unit')][0]).toFixed(units[value('ms-unit')][1])} ${value('ms-unit')}`;
+  function size(a: Point, b: Point) {
+    const [w, h] = value('ms-ref') ? value('ms-ref').split(',').map(Number) : [number('ms-w'), number('ms-h')];
+    if (!(w > 0 && h > 0)) throw new Error('Enter the real width and height of your reference.');
+    return measure(w, h, handles.points().slice(0, 4) as Quad, a, b, Math.max(1, width / 1000));
+  }
+  const label = (a: Point, b: Point) => { try { return format(size(a, b).value); } catch { return '?'; } };
+  function line(ctx: CanvasRenderingContext2D, a: Point, b: Point, text: string, px: number) {
+    for (const [colour, w] of [['#fff', px * 0.28], ['#b3261e', px * 0.14]] as const) {
+      outline(ctx, [a, b], false);
+      ctx.strokeStyle = colour;
+      ctx.lineWidth = w;
+      ctx.stroke();
+    }
+    ctx.font = `800 ${px}px "Atkinson Hyperlegible Next Variable", Arial, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const w = ctx.measureText(text).width + px * 0.7, x = Math.min(ctx.canvas.width - w / 2, Math.max(w / 2, (a.x + b.x) / 2)), y = Math.max(px * 0.7, (a.y + b.y) / 2);
+    ctx.fillStyle = '#b3261e';
+    ctx.fillRect(x - w / 2, y - px * 0.7, w, px * 1.4);
+    ctx.fillStyle = '#fff';
+    ctx.fillText(text, x, y + px * 0.05);
+  }
+  const handles = createHandles($<HTMLCanvasElement>('ms-view'), {
+    changed: () => tool.changed(300),
+    start: ({ width: w, height: h }) => [[0.3, 0.3], [0.7, 0.3], [0.7, 0.6], [0.3, 0.6], [0.2, 0.8], [0.8, 0.8]].map(([x, y]) => ({ x: x * w, y: y * h })),
+    paint(ctx, p, s) {
+      outline(ctx, p.slice(0, 4));
+      ctx.fillStyle = 'rgba(21,81,212,.18)';
+      ctx.fill();
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = '#1551d4';
+      ctx.stroke();
+      const at = (q: Point) => ({ x: q.x * s, y: q.y * s });
+      for (const [a, b] of kept) line(ctx, at(a), at(b), label(a, b), 30);
+      line(ctx, p[4], p[5], label(handles.points()[4], handles.points()[5]), 34);
+    },
+  });
+  const tool = createTool({
+    maxEdge: 4000,
+    opened({ canvas }) { kept = []; $('ms-clear').hidden = true; width = Math.max(canvas.width, canvas.height); handles.open(canvas); },
+    async make({ file, canvas }) {
+      handles.draw();
+      const [a, b] = handles.points().slice(4);
+      const { value: mm, error } = size(a, b);
+      const out = makeCanvas(canvas.width, canvas.height);
+      out.ctx.drawImage(canvas, 0, 0);
+      for (const [p, q] of [...kept, [a, b] as [Point, Point]]) line(out.ctx, p, q, label(p, q), width / 32);
+      const rough = error > mm * 0.05 ? ' That is a wide margin. Use a larger reference, or place it closer to what you are measuring.' : '';
+      return {
+        file: new File([await toBlob(out.canvas)], `${baseName(file.name)}-measured.jpg`, { type: 'image/jpeg' }),
+        verdict: `About ${format(mm)}`,
+        detail: `Small slips in placing the handles could change this by ${format(error)} either way.${rough}`,
+      };
+    },
+  });
+  $('ms-keep').addEventListener('click', () => {
+    if (handles.points().length < 6 || kept.length > 11) return;
+    const ends = handles.points().slice(4), move = width * 0.06;
+    kept.push([{ ...ends[0] }, { ...ends[1] }]);
+    for (const p of ends) p.y = p.y > move ? p.y - move : p.y + move;
+    $('ms-clear').hidden = false;
+    tool.changed(0);
+  });
+  $('ms-clear').addEventListener('click', () => { kept = []; $('ms-clear').hidden = true; tool.changed(0); });
+  for (const id of ['ms-ref', 'ms-w', 'ms-h', 'ms-unit']) $(id).addEventListener('input', () => { $('ms-own').hidden = !!value('ms-ref'); tool.changed(200); });
+</script>

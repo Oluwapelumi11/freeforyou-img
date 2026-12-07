@@ -1,0 +1,22 @@
+---
+interface Props { label: string; hint: string; aria: string; accept?: string; alt?: string }
+const { label, hint, aria, accept = 'image/*,.heic,.heif', alt = 'The first finished photo' } = Astro.props;
+---
+<div class="form">
+  <div class="work">
+    <div class="affix" id="h-zone">
+      <input type="file" id="h-file" multiple accept={accept} aria-label={aria} />
+      <div><strong>{label}</strong><span>{hint}</span></div>
+    </div>
+    <img id="h-preview" alt={alt} hidden />
+  </div>
+  <div class="answers">
+    <slot />
+    <p role="status" id="h-status">Your photos stay on this device.</p>
+    <ul class="files" id="h-list" tabindex="0" aria-label="Photos" hidden></ul>
+    <div class="actions">
+      <a class="button" id="h-download" hidden>Download</a>
+      <button class="button quiet" type="button" id="h-stop" hidden>Stop</button>
+    </div>
+  </div>
+</div>

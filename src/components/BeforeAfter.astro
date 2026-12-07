@@ -1,0 +1,87 @@
+---
+import Outcome from './Outcome.astro';
+const sides = ['Before', 'After'];
+---
+<div class="form">
+  <div class="work">
+    {sides.map((s, i) => <>
+      <div class="affix" id={`ba-zone${i}`}><input type="file" id={`ba-file${i}`} accept="image/*,.heic,.heif" aria-label={`Choose the ${s.toLowerCase()} photo`} /><div><strong>{s}</strong><span>Tap to choose, or drop a file</span></div></div>
+      <canvas id={`ba-view${i}`} tabindex="0" role="img" aria-label={`${s} photo with two handles. Tab picks a handle, arrow keys move it.`} hidden></canvas>
+    </>)}
+  </div>
+  <div class="answers">
+    <p>Put the two handles on the same two spots in both photos, such as the pupils of the eyes or two corners of a window.</p>
+    <div class="pair">
+      <div class="field"><label for="ba-text0">First label</label><input type="text" id="ba-text0" maxlength="40" value="Before" autocomplete="off" /></div>
+      <div class="field"><label for="ba-text1">Second label</label><input type="text" id="ba-text1" maxlength="40" value="After" autocomplete="off" /></div>
+    </div>
+    <div class="field"><label for="ba-way">Arrange</label><select id="ba-way"><option value="side">Side by side</option><option value="stack">One above the other</option></select></div>
+    <Outcome button="Download comparison" preview="Both photos lined up" />
+  </div>
+</div>
+<script>
+  import { alignTwo, sharedBox } from '../lib/align';
+  import { createHandles, outline } from '../lib/handles';
+  import { loadImage, makeCanvas } from '../lib/image';
+  import { $, createOutcome, message, toBlob, value } from '../lib/outcome';
+  import { onFiles } from '../lib/ui';
+
+  const photos: (HTMLCanvasElement | undefined)[] = [undefined, undefined];
+  const outcome = createOutcome(() => !!photos[0] && !!photos[1], async () => {
+    const [a, b] = photos as HTMLCanvasElement[];
+    const move = alignTwo(handles[1].points(), handles[0].points());
+    const box = sharedBox(a, b, move);
+    if (!box) return 'The photos barely overlap when lined up. Check that both handles are on the same two spots.';
+    const s = Math.min(1, 1600 / Math.max(box.w, box.h));
+    const w = Math.round(box.w * s), h = Math.round(box.h * s), bar = Math.round(Math.max(w, h) * 0.07), gap = Math.round(bar / 5);
+    const side = value('ba-way') === 'side';
+    const { canvas, ctx } = makeCanvas(side ? w * 2 + gap : w, side ? h + bar : (h + bar) * 2 + gap);
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    [a, b].forEach((photo, i) => {
+      const x = side ? i * (w + gap) : 0, y = side ? 0 : i * (h + bar + gap);
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(x, y, w, h);
+      ctx.clip();
+      ctx.translate(x, y);
+      ctx.scale(s, s);
+      ctx.translate(-box.x, -box.y);
+      if (i) ctx.transform(move.a, move.b, -move.b, move.a, move.x, move.y);
+      ctx.drawImage(photo, 0, 0);
+      ctx.restore();
+      ctx.fillStyle = '#15192a';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = `750 ${bar * 0.6}px "Atkinson Hyperlegible Next Variable", Arial, sans-serif`;
+      ctx.fillText(value(`ba-text${i}`), x + w / 2, y + h + bar / 2, w);
+    });
+    const turn = Math.abs((Math.atan2(move.b, move.a) * 180) / Math.PI);
+    return {
+      file: new File([await toBlob(canvas)], 'before-after.jpg', { type: 'image/jpeg' }),
+      verdict: 'Lined up at the same size',
+      detail: `The second photo was turned ${turn.toFixed(1)}° and scaled to ${Math.round(Math.hypot(move.a, move.b) * 100)}%. Colours and shapes were not changed.`,
+    };
+  });
+  const handles = [0, 1].map((i) => createHandles($<HTMLCanvasElement>(`ba-view${i}`), {
+    changed: () => outcome.changed(400),
+    start: ({ width, height }) => [{ x: width * 0.35, y: height * 0.45 }, { x: width * 0.65, y: height * 0.45 }],
+    paint(ctx, p) { outline(ctx, p, false); ctx.lineWidth = 4; ctx.strokeStyle = '#1551d4'; ctx.stroke(); },
+  }));
+  const opening = [0, 0];
+  [0, 1].forEach((i) => onFiles($(`ba-zone${i}`), $<HTMLInputElement>(`ba-file${i}`), async ([file]) => {
+    const mine = ++opening[i];
+    outcome.clear();
+    outcome.say('Opening your photo…');
+    try {
+      const canvas = await loadImage(file, 3000);
+      if (mine !== opening[i]) return;
+      photos[i] = canvas;
+      $(`ba-view${i}`).hidden = false;
+      $(`ba-zone${i}`).classList.add('small');
+      handles[i].open(canvas);
+      if (photos[0] && photos[1]) await outcome.refresh(); else outcome.say('Now add the other photo.');
+    } catch (e) { if (mine === opening[i]) outcome.say(message(e), true); }
+  }));
+  for (const id of ['ba-text0', 'ba-text1', 'ba-way']) $(id).addEventListener('input', () => outcome.changed());
+</script>

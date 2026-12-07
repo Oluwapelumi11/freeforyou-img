@@ -1,0 +1,20 @@
+---
+import Tool from '../layouts/Tool.astro';
+import PriceTags from '../components/PriceTags.astro';
+const faq = [
+  { q: "Can I use any currency?", a: "Yes. Type the symbol, such as ₦, $, £, KSh or GH₵. It is added before the number." },
+  { q: "Can I write something other than a number?", a: "Yes. “2 for 5,000” or “Sold out” is printed as you typed it." },
+  { q: "Can I post these on Amazon or Etsy?", a: "Amazon does not allow text on main product photos. These are for WhatsApp, Instagram, Facebook and flyers." },
+];
+---
+<Tool name="Add price to photos" title="Add Price and Shop Name to Product Photos in Bulk | freeforyou.tools"
+  description="Put a price and your shop name on many product photos at once, for WhatsApp and Instagram selling. Free, nothing uploaded."
+  heading="Put the price on every product photo" intro="Stop answering “how much?”. Type the prices in a list and label the whole batch." {faq}>
+  <PriceTags slot="tool" />
+  <h2>How to label your products</h2>
+  <ol>
+    <li>Choose your product photos.</li>
+    <li>Type each price next to its file name.</li>
+    <li>Add your shop name or number, then download.</li>
+  </ol>
+</Tool>

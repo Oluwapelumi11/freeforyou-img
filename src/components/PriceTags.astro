@@ -1,0 +1,54 @@
+---
+import Batch from './Batch.astro';
+---
+<Batch label="Place product photos here" hint="Choose one or many" aria="Choose product photos">
+  <div class="field"><label for="y-shop">Shop name or phone number</label><input type="text" id="y-shop" maxlength="40" placeholder="Optional" autocomplete="off" /></div>
+  <div class="pair">
+    <div class="field"><label for="y-money">Currency</label><input type="text" id="y-money" maxlength="5" value="₦" autocomplete="off" /></div>
+    <div class="field"><label for="y-colour">Label colour</label><select id="y-colour"><option value="#15192a">Dark</option><option value="#1551d4">Blue</option><option value="#b3261e">Red</option><option value="#08704f">Green</option></select></div>
+  </div>
+  <p class="hint">Type each price in the list below. Leave it empty for no price.</p>
+</Batch>
+<script>
+  import { createBatch } from '../lib/batch';
+  import { baseName, loadImage, makeCanvas } from '../lib/image';
+  import { $, toBlob, value } from '../lib/outcome';
+
+  const FONT = '"Atkinson Hyperlegible Next Variable", Arial, sans-serif';
+  const batch = createBatch({
+    zipName: 'priced-photos.zip',
+    row(file) {
+      const input = Object.assign(document.createElement('input'), { type: 'text', inputMode: 'decimal', maxLength: 16, placeholder: 'Price', autocomplete: 'off' });
+      input.setAttribute('aria-label', `Price for ${file.name}`);
+      input.addEventListener('input', () => batch.changed(900));
+      return input;
+    },
+    async convert(file, row) {
+      const typed = (row as HTMLInputElement).value.trim();
+      const price = /^\d+(\.\d+)?$/.test(typed) ? value('y-money').trim() + Number(typed).toLocaleString('en', { minimumFractionDigits: typed.includes('.') ? 2 : 0 }) : typed;
+      const shop = value('y-shop').trim();
+      const photo = await loadImage(file, 1600);
+      const { canvas, ctx } = makeCanvas(photo.width, photo.height);
+      ctx.drawImage(photo, 0, 0);
+      const base = Math.min(photo.width, photo.height);
+      const pad = base * 0.035;
+      ctx.textBaseline = 'middle';
+      const label = (text: string, size: number, right: boolean) => {
+        const most = photo.width - pad * 4;
+        ctx.font = `800 ${size}px ${FONT}`;
+        const s = Math.min(1, most / ctx.measureText(text).width) * size;
+        ctx.font = `800 ${s}px ${FONT}`;
+        const w = ctx.measureText(text).width + pad * 1.6, h = s * 1.5;
+        const x = right ? photo.width - pad - w : pad, y = right ? pad : photo.height - pad - h;
+        ctx.fillStyle = value('y-colour');
+        ctx.fillRect(x, y, w, h);
+        ctx.fillStyle = '#fff';
+        ctx.fillText(text, x + pad * 0.8, y + h * 0.53);
+      };
+      if (shop) label(shop, base * 0.045, true);
+      if (price) label(price, base * 0.1, false);
+      return { blob: await toBlob(canvas, 'image/jpeg', 0.9), name: `${baseName(file.name)}-price.jpg`, note: price || 'No price' };
+    },
+  });
+  for (const id of ['y-shop', 'y-money', 'y-colour']) $(id).addEventListener('input', () => batch.changed());
+</script>

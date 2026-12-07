@@ -1,0 +1,55 @@
+---
+const sizes = [['10 × 15 cm (4 × 6 in)', 4, 6], ['13 × 18 cm (5 × 7 in)', 5, 7], ['20 × 25 cm (8 × 10 in)', 8, 10], ['A4', 8.27, 11.69], ['A3', 11.69, 16.54], ['40 × 50 cm (16 × 20 in)', 16, 20], ['A2', 16.54, 23.39], ['A1', 23.39, 33.11]];
+---
+<div class="form">
+  <div class="work">
+    <div class="affix" id="v-zone">
+      <input type="file" id="v-file" accept="image/*,.heic,.heif" aria-label="Choose a photo to check" />
+      <div><strong>Place photo here</strong><span>Use the original, not a copy from a chat app</span></div>
+    </div>
+    <img id="v-preview" alt="Your photo" hidden />
+  </div>
+  <div class="answers">
+    <div><p class="verdict" id="v-verdict" hidden></p><p role="status" id="v-status">Choose a photo to see how large it can be printed.</p></div>
+    <dl class="facts" id="v-facts" hidden>{sizes.map(([name, w, h]) => <div data-w={w} data-h={h}><dt>{name}</dt><dd></dd></div>)}</dl>
+  </div>
+</div>
+<script>
+  import { decode } from '../lib/image';
+  import { $, message } from '../lib/outcome';
+  import { onFiles } from '../lib/ui';
+
+  let run = 0;
+  let url = '';
+  onFiles($('v-zone'), $<HTMLInputElement>('v-file'), async ([file]) => {
+    const mine = ++run;
+    const status = $('v-status');
+    status.classList.remove('error');
+    $('v-facts').hidden = $('v-verdict').hidden = $('v-preview').hidden = true;
+    status.textContent = 'Opening your photo…';
+    try {
+      const { naturalWidth: w, naturalHeight: h } = await decode(file);
+      if (mine !== run) return;
+      const [long, short] = [Math.max(w, h), Math.min(w, h)];
+      let best = '';
+      document.querySelectorAll<HTMLElement>('#v-facts [data-w]').forEach((row) => {
+        // A photo fills the paper, so the tighter side decides.
+        const dpi = Math.min(short / Number(row.dataset.w), long / Number(row.dataset.h));
+        row.querySelector('dd')!.textContent = `${dpi >= 250 ? 'Sharp' : dpi >= 180 ? 'Good' : dpi >= 120 ? 'Soft up close' : 'Blurry'} (${Math.round(dpi)} DPI)`;
+        if (dpi >= 180) best = row.querySelector('dt')!.textContent!;
+      });
+      $('v-verdict').textContent = best ? `Prints well up to ${best}` : 'Too small to print well';
+      status.textContent = `${w.toLocaleString('en')} × ${h.toLocaleString('en')} pixels.${best ? '' : ' Ask for the original file, because chat apps shrink photos.'}`;
+      $('v-facts').hidden = $('v-verdict').hidden = false;
+      URL.revokeObjectURL(url);
+      url = URL.createObjectURL(file);
+      const img = $<HTMLImageElement>('v-preview');
+      img.onload = () => { img.hidden = false; };
+      img.src = url;
+    } catch (e) {
+      if (mine !== run) return;
+      status.textContent = message(e);
+      status.classList.add('error');
+    }
+  });
+</script>

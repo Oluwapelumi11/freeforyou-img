@@ -1,0 +1,61 @@
+---
+import Pile from './Pile.astro';
+---
+<Pile label="Place site photos here" hint="Up to 100, then add a note to each" aria="Choose site photos" button="Download report" alt="The first photo in the report">
+  <div class="field"><label for="sr-title">Report title</label><input type="text" id="sr-title" maxlength="100" value="Site photo report" autocomplete="off" /></div>
+  <div class="field"><label for="sr-line">Project, address or claim number</label><input type="text" id="sr-line" maxlength="140" placeholder="Optional" autocomplete="off" /></div>
+  <div class="pair">
+    <div class="field"><label for="sr-per">Photos on a page</label><select id="sr-per"><option value="1">1</option><option value="2" selected>2</option><option value="4">4</option><option value="6">6</option></select></div>
+    <div class="field"><label for="sr-paper">Paper</label><select id="sr-paper"><option value="210,297">A4</option><option value="215.9,279.4">US Letter</option></select></div>
+  </div>
+  <div class="field"><label for="sr-show">Under each photo</label><select id="sr-show"><option value="both">Note, date and location</option><option value="date">Note and date</option><option value="note">Note only</option></select></div>
+</Pile>
+<script>
+  import { formatKb } from '../lib/limits';
+  import { $, value } from '../lib/outcome';
+  import { placeImage, textBlock } from '../lib/pagetext';
+  import { makePdf, mmToPt, type PdfPage } from '../lib/pdf';
+  import { createPile } from '../lib/pile';
+  import { longDate, whenTaken } from '../lib/taken';
+
+  const pile = createPile({
+    maxEdge: 1600, least: 1, most: 100, more: 'Add at least one photo.', note: 'Note', light: true,
+    async make(photos, check) {
+      const [W, H] = value('sr-paper').split(',').map(Number);
+      const per = Number(value('sr-per')), show = value('sr-show');
+      const cols = per > 2 ? 2 : 1, rows = per / cols, M = 15, gap = 6, top = 32, bottom = 18;
+      const w = (W - M * 2 - gap * (cols - 1)) / cols, h = (H - top - bottom - gap * (rows - 1)) / rows;
+      const total = Math.ceil(photos.length / per);
+      const pages: PdfPage[] = [];
+      let undated = 0;
+      for (const [i, p] of photos.entries()) {
+        check();
+        const k = i % per;
+        if (!k) {
+          const head = await textBlock([{ text: value('sr-title'), pt: 15, bold: true, most: 1 }, { text: value('sr-line'), pt: 10, most: 1 }], M, 13, W - M * 2);
+          const foot = await textBlock([{ text: `Page ${pages.length + 1} of ${total}`, pt: 9 }], M, H - 13, W - M * 2, 'right');
+          pages.push({ width: mmToPt(W), height: mmToPt(H), images: [head.image, foot.image] });
+        }
+        const t = await whenTaken(p.file);
+        if (!t.date) undated++;
+        const facts = [show !== 'note' && t.date ? `${longDate(t.date)}, ${t.time}.` : '', show === 'both' && t.place ? `GPS ${t.place}` : ''].filter(Boolean).join(' ');
+        const x = M + (k % cols) * (w + gap), y = top + Math.floor(k / cols) * (h + gap);
+        const text = await textBlock([{ text: `Photo ${i + 1}${p.note.trim() ? `. ${p.note}` : ''}`, pt: per > 2 ? 9 : 11, bold: true }, { text: facts, pt: 8.5 }], x, 0, w);
+        const room = h - text.height - 2;
+        const photo = placeImage(p.jpeg!, x, y, w, room);
+        photo.x = mmToPt(x);
+        photo.y = mmToPt(y);
+        text.image.y = photo.y + photo.h + mmToPt(2);
+        pages.at(-1)!.images.push(photo, text.image);
+      }
+      const pdf = makePdf(pages);
+      return {
+        file: new File([pdf as BlobPart], `${value('sr-title').trim().toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-') || 'report'}.pdf`, { type: 'application/pdf' }),
+        preview: new Blob([photos[0].jpeg!.bytes as BlobPart], { type: 'image/jpeg' }),
+        verdict: `${photos.length} ${photos.length === 1 ? 'photo' : 'photos'} on ${total} ${total === 1 ? 'page' : 'pages'}, ${formatKb(pdf.length)}`,
+        detail: undated && show !== 'note' ? `${undated} ${undated === 1 ? 'photo has' : 'photos have'} no recorded date, so none is shown. Photos sent through chat apps usually lose it.` : 'Check the notes and the order before you send it.',
+      };
+    },
+  });
+  for (const id of ['sr-title', 'sr-line', 'sr-per', 'sr-paper', 'sr-show']) $(id).addEventListener('input', () => pile.changed(700));
+</script>

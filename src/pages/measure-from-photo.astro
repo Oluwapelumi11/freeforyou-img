@@ -1,0 +1,24 @@
+---
+import Tool from '../layouts/Tool.astro';
+import Measure from '../components/Measure.astro';
+const faq = [
+  { q: "Can I use something else for scale?", a: "Yes. Choose “Something else” and type its width and height. A door or a floor tile works well." },
+  { q: "Can I use a bank card?", a: "Yes, for small things. Turn it over or cover the number if you will share the photo." },
+  { q: "Can I take several measurements?", a: "Yes. Choose “Keep it and measure another”, and all of them appear on the marked photo." },
+];
+---
+<Tool name="Photo measure" title="Measure Anything in a Photo Using an A4 Sheet or Card | freeforyou.tools"
+  description="Put an A4 sheet or bank card beside something, take a photo, and measure it. Corrects for camera angle. Free."
+  heading="Measure something from a photo" intro="Put a sheet of paper or a card next to it, and measure even if the photo was taken at an angle." {faq}>
+  <Measure slot="tool" />
+  <h2>How to measure</h2>
+  <ol>
+    <li>Lay a sheet of A4 or a card flat against the surface and take a photo.</li>
+    <li>Put four handles on its corners.</li>
+    <li>Put the other two at each end of what you want to measure.</li>
+  </ol>
+  <h2>It only works on one flat surface</h2>
+  <p>The paper and the thing you measure must be on the same wall, floor or table. Something standing in front of the wall will come out wrong.</p>
+  <h2>How accurate it is</h2>
+  <p>The result shows how much small slips in placing the handles would change it. A bigger reference, close to what you are measuring, makes that smaller. Wide-angle lenses also bend straight lines near the edges of a photo. Measure with a tape before you cut or order anything.</p>
+</Tool>

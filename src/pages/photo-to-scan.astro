@@ -1,0 +1,22 @@
+---
+import Tool from '../layouts/Tool.astro';
+import Scanner from '../components/Scanner.astro';
+const faq = [
+  { q: "Will it be accepted as a scan?", a: "Usually, if it is straight and every word is readable. Some offices ask for a certified copy or a flatbed scan, so check first." },
+  { q: "Can I make one PDF with several pages?", a: "Scan each page here, then join the PDFs with the merge tool at pdf.freeforyou.tools." },
+  { q: "Does it make the text searchable?", a: "No. The result is a picture of the page. The PDF site has an OCR tool for that." },
+];
+---
+<Tool name="Photo to scan" title="Turn a Photo of a Document Into a Scan (PDF) Free | freeforyou.tools"
+  description="Straighten a photo of a document, remove shadows and save it as a clean A4 PDF. Free, no app, and nothing is uploaded."
+  heading="Turn a phone photo into a proper scan" intro="Straightens the page, clears the shadows and saves an A4 PDF." {faq}>
+  <Scanner slot="tool" />
+  <h2>How to scan without a scanner</h2>
+  <ol>
+    <li>Photograph the page from above, with all four corners showing.</li>
+    <li>Drag the corners to match the page.</li>
+    <li>Choose white paper or black and white, then download.</li>
+  </ol>
+  <h2>Which finish to choose</h2>
+  <p>White paper suits letters, forms and receipts. Choose straighten only for certificates with coloured backgrounds or photos, because clearing shadows can fade large dark or coloured areas.</p>
+</Tool>

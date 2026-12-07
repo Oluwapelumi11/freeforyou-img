@@ -1,0 +1,60 @@
+---
+import Pile from './Pile.astro';
+---
+<Pile label="Place screenshots here" hint="Choose them all, then put them in order" aria="Choose screenshots" button="Download long image" alt="Your screenshots as one image">
+  <div class="field"><label for="x-mode">Repeated parts</label><select id="x-mode"><option value="auto">Find and remove them</option><option value="stack">Keep everything, just stack</option></select></div>
+  <p class="hint">Scroll a little less than a full screen each time, so every screenshot repeats part of the one before.</p>
+</Pile>
+<script>
+  import { makeCanvas } from '../lib/image';
+  import { formatKb } from '../lib/limits';
+  import { $, toBlob, value } from '../lib/outcome';
+  import { createPile } from '../lib/pile';
+  import { findSeam, toRows } from '../lib/stitch';
+
+  const pile = createPile({
+    least: 2, most: 30, more: 'Add at least two screenshots.',
+    async make(photos, check) {
+      const width = Math.min(...photos.map((p) => p.canvas.width));
+      const images = photos.map(({ canvas: c }) => {
+        if (c.width === width) return c;
+        const s = makeCanvas(width, Math.round((c.height * width) / c.width));
+        s.ctx.drawImage(c, 0, 0, width, s.canvas.height);
+        return s.canvas;
+      });
+      const parts = images.map((c) => ({ from: 0, to: c.height }));
+      const missed: string[] = [];
+      if (value('x-mode') === 'auto') {
+        const rows = images.map((c) => toRows(c.getContext('2d')!.getImageData(0, 0, c.width, c.height)));
+        for (let i = 1; i < images.length; i++) {
+          check();
+          await new Promise((r) => setTimeout(r));
+          const seam = findSeam(rows[i - 1], rows[i]);
+          parts[i - 1].to = seam.cutA;
+          parts[i].from = seam.startB;
+          if (!seam.matched) missed.push(`${i} and ${i + 1}`);
+        }
+      }
+      const heights = parts.map((p) => Math.max(0, p.to - p.from));
+      const total = heights.reduce((a, b) => a + b, 0);
+      const scale = Math.min(1, 16000 / total, Math.sqrt(16_000_000 / (total * width)));
+      const { canvas, ctx } = makeCanvas(Math.round(width * scale), Math.round(total * scale));
+      let y = 0;
+      images.forEach((c, i) => {
+        // Round both edges, so no thin gap appears between pieces.
+        const a = Math.round(y * scale), b = Math.round((y + heights[i]) * scale);
+        if (b > a) ctx.drawImage(c, 0, parts[i].from, width, heights[i], 0, a, canvas.width, b - a);
+        y += heights[i];
+      });
+      const blob = await toBlob(canvas, 'image/jpeg', 0.92);
+      return {
+        file: new File([blob], 'joined-screenshots.jpg', { type: 'image/jpeg' }),
+        verdict: `${photos.length} screenshots joined, ${formatKb(blob.size)}`,
+        detail: missed.length
+          ? `No repeated part was found between ${missed.join(', ')}, so those were placed edge to edge. Check their order.`
+          : `${canvas.width} × ${canvas.height} pixels. ${scale < 1 ? 'Made smaller so phones can open it. ' : ''}Check the joins before you send it.`,
+      };
+    },
+  });
+  $('x-mode').addEventListener('input', () => pile.changed(0));
+</script>

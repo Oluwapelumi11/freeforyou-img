@@ -1,0 +1,24 @@
+---
+import Tool from '../layouts/Tool.astro';
+import Exhibits from '../components/Exhibits.astro';
+const faq = [
+  { q: "Are my originals changed?", a: "No. The PDF contains copies. Keep the originals, because they carry the date and other details." },
+  { q: "Can I continue numbering from an earlier set?", a: "Yes. Set the starting number. In letters, 1 is A, 5 is E and 27 is AA." },
+  { q: "Can I add a PDF as an exhibit?", a: "Not here. This takes photos and screenshots. Join other documents with the merge tool at pdf.freeforyou.tools." },
+];
+---
+<Tool name="Exhibit maker" title="Make an Exhibit PDF From Photos and Screenshots, Free | freeforyou.tools"
+  description="Number photos and screenshots as exhibits, add an index and SHA-256 fingerprints, and save one PDF. Free, nothing uploaded."
+  heading="Turn photos and screenshots into numbered exhibits" intro="One exhibit to a page, with an index at the front. Your evidence never leaves your device." {faq}>
+  <Exhibits slot="tool" />
+  <h2>How to prepare exhibits</h2>
+  <ol>
+    <li>Add your photos and screenshots, then put them in order.</li>
+    <li>Write what each one shows.</li>
+    <li>Choose letters, numbers or a page-number prefix, then download the PDF.</li>
+  </ol>
+  <h2>What the file fingerprint is for</h2>
+  <p>The index can list a SHA-256 value for every original file. If anyone questions a photo later, running the same check on your original gives the same value, as long as the file has not changed since. It does not prove who took the photo or when.</p>
+  <h2>Check your court’s rules</h2>
+  <p>Courts and tribunals set their own rules for labels, page numbers, file size and paper. Read yours, or ask the clerk, before you file.</p>
+</Tool>

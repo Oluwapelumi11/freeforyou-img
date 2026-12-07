@@ -1,0 +1,69 @@
+---
+import Pile from './Pile.astro';
+---
+<Pile label="Place panels here" hint="2 to 12 pictures, in order" aria="Choose figure panels" button="Download figure" alt="Your combined figure">
+  <div class="pair">
+    <div class="field"><label for="pn-cols">Panels in a row</label><select id="pn-cols"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></div>
+    <div class="field"><label for="pn-label">Labels</label><select id="pn-label"><option value="A">A, B, C</option><option value="a">a, b, c</option><option value="(a)">(a), (b), (c)</option><option value="">None</option></select></div>
+  </div>
+  <div class="pair">
+    <div class="field"><label for="pn-width">Printed width, mm</label><input type="number" id="pn-width" min="30" max="400" step="any" value="170" inputmode="decimal" /></div>
+    <div class="field"><label for="pn-dpi">Resolution, DPI</label><select id="pn-dpi"><option>300</option><option>600</option></select></div>
+  </div>
+  <div class="pair">
+    <div class="field"><label for="pn-pt">Label size, points</label><input type="number" id="pn-pt" min="5" max="24" value="10" inputmode="numeric" /></div>
+    <div class="field"><label for="pn-type">Format</label><select id="pn-type"><option value="tif">TIFF, LZW</option><option value="png">PNG</option><option value="jpg">JPG</option></select></div>
+  </div>
+</Pile>
+<script>
+  import { makeCanvas, resize } from '../lib/image';
+  import { formatKb } from '../lib/limits';
+  import { $, number, value } from '../lib/outcome';
+  import { createPile } from '../lib/pile';
+  import { PIXEL_LIMIT, saveAs } from '../lib/save';
+
+  const pile = createPile({
+    maxEdge: 3000, least: 2, most: 12, more: 'Add at least two panels.',
+    async make(photos) {
+      const mm = number('pn-width'), dpi = number('pn-dpi'), pt = number('pn-pt'), style = value('pn-label');
+      if (!(mm >= 30 && mm <= 400)) return 'Enter a printed width from 30 to 400 mm.';
+      if (!(pt >= 5 && pt <= 24)) return 'Enter a label size from 5 to 24 points.';
+      const W = Math.round((mm / 25.4) * dpi), gap = Math.round((3 / 25.4) * dpi), size = (pt / 72) * dpi, head = style ? Math.round(size * 1.35) : 0;
+      const cols = Number(value('pn-cols'));
+      // Panels in a row share one height and fill the width, so nothing is cropped or stretched.
+      const places: { x: number; y: number; w: number; h: number }[] = [];
+      let y = 0, full = Infinity;
+      for (let i = 0; i < photos.length; i += cols) {
+        const row = photos.slice(i, i + cols).map((p) => p.canvas.width / p.canvas.height);
+        let h = (W - gap * (row.length - 1)) / row.reduce((a, b) => a + b);
+        if (row.length < cols) h = Math.min(h, full); // a short last row keeps the size of the one above
+        full = h;
+        let x = 0;
+        for (const shape of row) { places.push({ x: Math.round(x), y: y + head, w: Math.round(shape * h), h: Math.round(h) }); x += shape * h + gap; }
+        y += head + Math.round(h) + gap;
+      }
+      const H = y - gap;
+      if (W * H > PIXEL_LIMIT) return `This would be ${W} × ${H} pixels, more than a browser can handle. Choose a lower DPI or more panels in a row.`;
+      const { canvas, ctx } = makeCanvas(W, H);
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, W, H);
+      ctx.font = `700 ${size}px Arial, Helvetica, sans-serif`;
+      ctx.textBaseline = 'middle';
+      let least = Infinity;
+      photos.forEach((p, i) => {
+        const b = places[i];
+        ctx.drawImage(b.w < p.canvas.width ? resize(p.canvas, { width: b.w, height: b.h }) : p.canvas, b.x, b.y, b.w, b.h);
+        ctx.fillStyle = '#000';
+        const letter = String.fromCharCode(65 + i);
+        if (style) ctx.fillText(style === 'A' ? letter : style === 'a' ? letter.toLowerCase() : `(${letter.toLowerCase()})`, b.x, b.y - head / 2);
+        least = Math.min(least, Math.round((p.canvas.width / b.w) * dpi));
+      });
+      const made = await saveAs(canvas, 'figure', value('pn-type'), dpi);
+      return {
+        ...made, verdict: `${photos.length} panels, ${W} × ${H} pixels, ${formatKb(made.file.size)}`,
+        detail: least < dpi * 0.98 ? `One panel only has ${least} DPI of real detail at this size, so it may look soft in print.` : `Every panel has at least ${dpi} DPI of real detail at this size.`,
+      };
+    },
+  });
+  for (const id of ['pn-cols', 'pn-label', 'pn-width', 'pn-dpi', 'pn-pt', 'pn-type']) $(id).addEventListener('input', () => pile.changed(500));
+</script>

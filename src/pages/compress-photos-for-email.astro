@@ -1,0 +1,21 @@
+---
+import Tool from '../layouts/Tool.astro';
+import BulkCompress from '../components/BulkCompress.astro';
+const faq = [
+  { q: "Are the photos still good enough to print?", a: "With a handful of photos, usually yes at small sizes. With fifty in one email, they are better for viewing on screen." },
+  { q: "Is location removed?", a: "Yes from photos that are compressed. Photos already small enough are left exactly as they are." },
+];
+---
+<Tool name="Compress photos for email" title="Compress Photos to Fit One Email Free | freeforyou.tools"
+  description="Shrink a batch of photos so they all fit in one email, or set a KB limit for each. Free, and nothing is uploaded."
+  heading="Make your photos fit in one email" intro="Tell us the email limit. The space is shared between your photos, keeping each one as clear as possible." {faq}>
+  <BulkCompress slot="tool" />
+  <h2>How to send more photos</h2>
+  <ol>
+    <li>Choose all the photos for the email.</li>
+    <li>Enter the limit, or leave it at 20 MB.</li>
+    <li>Download the ZIP and attach it.</li>
+  </ol>
+  <h2>Why 20 MB of photos fails a 25 MB limit</h2>
+  <p>Email turns attachments into text before sending, which makes them about a third larger. This tool leaves room for that.</p>
+</Tool>
